@@ -1,0 +1,277 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { Link } from "@tanstack/react-router";
+import { AlertTriangle, Crosshair, PlaneLanding, PlaneTakeoff, Search, X } from "lucide-react";
+import { emergencyLabel } from "@/lib/flight-rules";
+import { loadAirports, useLiveFlights, useTags, type Airport, type Flight, type Tag } from "@/lib/use-live-data";
+
+function planeColor(f: Flight, tags: Record<string, Tag>) {
+  if (emergencyLabel(f.squawk)) return "var(--emergency)";
+  const tag = tags[f.callsign];
+  if (tag) return tag.color;
+  if (f.is_owner) return "var(--gold)";
+  return "var(--plane)";
+}
+
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+function planeIcon(f: Flight, tags: Record<string, Tag>, selected: boolean) {
+  const color = planeColor(f, tags);
+  const emerg = !!emergencyLabel(f.squawk);
+  const cls = emerg ? "plane-emergency" : f.is_owner && !tags[f.callsign] ? "plane-owner" : "";
+  const size = selected ? 30 : 22;
+  return L.divIcon({
+    className: "plane-icon",
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    html: `<div class="${cls}" style="color:${color};position:relative">
+      <svg width="${size}" height="${size}" viewBox="0 0 24 24" style="transform:rotate(${f.heading}deg);${selected ? "filter:drop-shadow(0 0 6px currentColor)" : ""}"><path fill="currentColor" stroke="#000" stroke-width="0.6" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+      <div class="plane-label" style="position:absolute;left:${size + 2}px;top:2px;color:${color}">${emerg ? "⚠ " : ""}${escapeHtml(f.callsign)}${tags[f.callsign]?.label ? ` · ${escapeHtml(tags[f.callsign].label!)}` : ""}</div>
+    </div>`,
+  });
+}
+
+export default function RadarApp() {
+  const flights = useLiveFlights();
+  const { tags } = useTags();
+  const [airports, setAirports] = useState<Airport[]>([]);
+  const [selAirport, setSelAirport] = useState<Airport | null>(null);
+  const [selFlight, setSelFlight] = useState<string | null>(null);
+  const [follow, setFollow] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const mapEl = useRef<HTMLDivElement>(null);
+  const map = useRef<L.Map | null>(null);
+  const planeMarkers = useRef(new Map<string, L.Marker>());
+  const selectAirportRef = useRef(setSelAirport);
+  selectAirportRef.current = (a) => { setSelFlight(null); setFollow(false); setSelAirport(a); };
+
+  useEffect(() => {
+    if (!mapEl.current || map.current) return;
+    const m = L.map(mapEl.current, { worldCopyJump: true, zoomControl: false, preferCanvas: true }).setView([30, 10], 3);
+    L.control.zoom({ position: "bottomright" }).addTo(m);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; OpenStreetMap &copy; CARTO",
+      subdomains: "abcd",
+      maxZoom: 18,
+    }).addTo(m);
+    map.current = m;
+
+    const renderer = L.canvas({ padding: 0.5 });
+    const layers = [L.layerGroup(), L.layerGroup(), L.layerGroup()];
+    loadAirports().then((list) => {
+      setAirports(list);
+      for (const a of list) {
+        const mk = L.circleMarker([a[2], a[3]], {
+          renderer,
+          radius: a[4] === 0 ? 4 : a[4] === 1 ? 3 : 2,
+          color: a[4] === 0 ? "#7dd3fc" : a[4] === 1 ? "#5b8db8" : "#3d5a78",
+          weight: 1,
+          fillOpacity: 0.8,
+        });
+        mk.bindTooltip(`${a[0]}${a[5] ? " / " + a[5] : ""} — ${a[1]}`);
+        mk.on("click", () => selectAirportRef.current(a));
+        layers[a[4]].addLayer(mk);
+      }
+      const sync = () => {
+        const z = m.getZoom();
+        [0, 3, 6].forEach((minZ, i) => (z >= minZ ? layers[i].addTo(m) : layers[i].remove()));
+      };
+      m.on("zoomend", sync);
+      sync();
+    });
+    return () => { m.remove(); map.current = null; };
+  }, []);
+
+  // Sync plane markers
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const seen = new Set<string>();
+    for (const f of flights) {
+      seen.add(f.pilot_id);
+      let mk = planeMarkers.current.get(f.pilot_id);
+      const icon = planeIcon(f, tags, f.pilot_id === selFlight);
+      if (!mk) {
+        mk = L.marker([f.lat, f.lon], { icon, zIndexOffset: 1000 }).addTo(m);
+        const id = f.pilot_id;
+        mk.on("click", () => { setSelAirport(null); setSelFlight(id); });
+        planeMarkers.current.set(f.pilot_id, mk);
+      } else {
+        mk.setLatLng([f.lat, f.lon]);
+        mk.setIcon(icon);
+      }
+      if (follow && f.pilot_id === selFlight) m.panTo([f.lat, f.lon], { animate: true });
+    }
+    for (const [id, mk] of planeMarkers.current) if (!seen.has(id)) { mk.remove(); planeMarkers.current.delete(id); }
+  }, [flights, tags, selFlight, follow]);
+
+  const flight = flights.find((f) => f.pilot_id === selFlight) ?? null;
+  const deps = selAirport ? flights.filter((f) => f.departure === selAirport[0]) : [];
+  const arrs = selAirport ? flights.filter((f) => f.arrival === selAirport[0]) : [];
+  const emergencies = flights.filter((f) => emergencyLabel(f.squawk));
+
+  const results = useMemo(() => {
+    const q = query.trim().toUpperCase();
+    if (q.length < 2) return [];
+    const fl = flights.filter((f) => f.callsign.includes(q)).slice(0, 5).map((f) => ({ kind: "flight" as const, f }));
+    const ap = airports
+      .filter((a) => a[0].startsWith(q) || a[5] === q || a[1].toUpperCase().includes(q) || a[6].toUpperCase().includes(q))
+      .sort((x, y) => x[4] - y[4])
+      .slice(0, 8)
+      .map((a) => ({ kind: "airport" as const, a }));
+    return [...fl, ...ap];
+  }, [query, flights, airports]);
+
+  const goAirport = (a: Airport) => { selectAirportRef.current(a); map.current?.setView([a[2], a[3]], 10); setQuery(""); };
+  const goFlight = (f: Flight) => { setSelAirport(null); setSelFlight(f.pilot_id); map.current?.setView([f.lat, f.lon], 8); setQuery(""); };
+
+  return (
+    <div className="relative h-screen w-full overflow-hidden bg-background">
+      <div ref={mapEl} className="absolute inset-0 z-0" />
+
+      <header className="absolute left-0 right-0 top-0 z-[500] flex items-center gap-3 border-b border-border bg-background/85 px-4 py-2 backdrop-blur">
+        <div className="flex items-center gap-2 font-mono text-sm font-bold tracking-widest text-primary">
+          <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-primary" /> SKYRADAR
+        </div>
+        <span className="hidden font-mono text-xs text-muted-foreground sm:inline">{flights.length} live · {airports.length.toLocaleString()} airports</span>
+        <div className="ml-auto flex gap-2">
+          <Link to="/addon" className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">Add to GeoFS</Link>
+          <Link to="/owner" className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent">Owner</Link>
+        </div>
+      </header>
+
+      <aside className="absolute left-3 top-14 z-[500] flex max-h-[calc(100vh-4.5rem)] w-[min(340px,calc(100vw-1.5rem))] flex-col gap-2">
+        <div className="relative">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search airport (EHAM) or callsign"
+            className="w-full rounded-lg border border-border bg-card/95 py-2 pl-9 pr-3 font-mono text-sm uppercase text-foreground outline-none placeholder:normal-case placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
+          />
+          {results.length > 0 && (
+            <div className="absolute mt-1 w-full overflow-hidden rounded-lg border border-border bg-card shadow-xl">
+              {results.map((r) =>
+                r.kind === "flight" ? (
+                  <button key={r.f.pilot_id} onClick={() => goFlight(r.f)} className="block w-full px-3 py-2 text-left text-sm hover:bg-accent">
+                    ✈ <span className="font-mono font-bold">{r.f.callsign}</span> <span className="text-muted-foreground">{r.f.aircraft}</span>
+                  </button>
+                ) : (
+                  <button key={r.a[0]} onClick={() => goAirport(r.a)} className="block w-full px-3 py-2 text-left text-sm hover:bg-accent">
+                    <span className="font-mono font-bold text-primary">{r.a[0]}</span> {r.a[1]} <span className="text-muted-foreground">{r.a[7]}</span>
+                  </button>
+                ),
+              )}
+            </div>
+          )}
+        </div>
+
+        {emergencies.length > 0 && (
+          <div className="rounded-lg border border-emergency bg-emergency/15 p-3 text-sm">
+            <div className="mb-1 flex items-center gap-2 font-bold text-emergency"><AlertTriangle className="h-4 w-4" /> Emergencies</div>
+            {emergencies.map((f) => (
+              <button key={f.pilot_id} onClick={() => goFlight(f)} className="block font-mono text-xs hover:underline">
+                {f.callsign} · {f.squawk} {emergencyLabel(f.squawk)}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {selAirport && (
+          <div className="overflow-y-auto rounded-lg border border-border bg-card/95 p-4 shadow-xl">
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="font-mono text-2xl font-bold text-primary">{selAirport[0]}{selAirport[5] && <span className="ml-2 text-base text-muted-foreground">{selAirport[5]}</span>}</div>
+                <div className="text-sm">{selAirport[1]}</div>
+                <div className="text-xs text-muted-foreground">{[selAirport[6], selAirport[7]].filter(Boolean).join(", ")}</div>
+              </div>
+              <button onClick={() => setSelAirport(null)} aria-label="Close"><X className="h-4 w-4" /></button>
+            </div>
+            <FlightList title="Departures" icon={<PlaneTakeoff className="h-4 w-4" />} list={deps} other={(f) => f.arrival} onPick={goFlight} />
+            <FlightList title="Arrivals" icon={<PlaneLanding className="h-4 w-4" />} list={arrs} other={(f) => f.departure} onPick={goFlight} />
+          </div>
+        )}
+
+        {flight && (
+          <div className="rounded-lg border border-border bg-card/95 p-4 shadow-xl">
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="flex items-center gap-2 font-mono text-2xl font-bold" style={{ color: planeColor(flight, tags) }}>
+                  {emergencyLabel(flight.squawk) && <AlertTriangle className="h-5 w-5" />}{flight.callsign}
+                </div>
+                <div className="text-xs text-muted-foreground">{flight.aircraft || "Unknown aircraft"}{flight.is_owner && " · ★ Owner"}{tags[flight.callsign]?.label && ` · ${tags[flight.callsign].label}`}</div>
+              </div>
+              <button onClick={() => { setSelFlight(null); setFollow(false); }} aria-label="Close"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="mt-3 flex items-center justify-between rounded-md bg-muted p-3 font-mono">
+              <AirportCode code={flight.departure} airports={airports} onPick={goAirport} />
+              <span className="text-muted-foreground">→</span>
+              <AirportCode code={flight.arrival} airports={airports} onPick={goAirport} />
+            </div>
+            {emergencyLabel(flight.squawk) && (
+              <div className="mt-2 rounded-md bg-emergency/20 p-2 text-center text-sm font-bold text-emergency">SQUAWK {flight.squawk} · {emergencyLabel(flight.squawk)}</div>
+            )}
+            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <Stat label="Altitude" value={`${Math.round(flight.altitude).toLocaleString()} ft`} />
+              <Stat label="Speed" value={`${Math.round(flight.speed)} kt`} />
+              <Stat label="Heading" value={`${Math.round(((flight.heading % 360) + 360) % 360)}°`} />
+              <Stat label="Squawk" value={flight.squawk} />
+            </div>
+            <button
+              onClick={() => setFollow((v) => !v)}
+              className={`mt-3 flex w-full items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold ${follow ? "bg-primary text-primary-foreground" : "border border-border hover:bg-accent"}`}
+            >
+              <Crosshair className="h-4 w-4" /> {follow ? "Following" : "Follow"}
+            </button>
+          </div>
+        )}
+      </aside>
+
+      <div className="absolute bottom-3 left-3 z-[500] flex gap-3 rounded-md bg-card/90 px-3 py-1.5 text-xs">
+        <span className="text-gold">✈ Owner</span><span className="text-plane">✈ Pilot</span><span className="text-emergency">⚠ Emergency</span>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-md bg-muted p-2">
+      <div className="text-muted-foreground">{label}</div>
+      <div className="font-mono text-sm font-bold">{value}</div>
+    </div>
+  );
+}
+
+function AirportCode({ code, airports, onPick }: { code: string | null; airports: Airport[]; onPick: (a: Airport) => void }) {
+  if (!code) return <span className="text-lg text-muted-foreground">----</span>;
+  const a = airports.find((x) => x[0] === code);
+  return (
+    <button disabled={!a} onClick={() => a && onPick(a)} className="text-left hover:underline" title={a?.[1]}>
+      <div className="text-lg font-bold">{code}</div>
+      <div className="max-w-[110px] truncate text-[10px] text-muted-foreground">{a?.[6] || a?.[1] || ""}</div>
+    </button>
+  );
+}
+
+function FlightList({ title, icon, list, other, onPick }: { title: string; icon: React.ReactNode; list: Flight[]; other: (f: Flight) => string | null; onPick: (f: Flight) => void }) {
+  return (
+    <div className="mt-4">
+      <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{icon}{title} ({list.length})</div>
+      {list.length === 0 ? (
+        <div className="text-xs text-muted-foreground">No live {title.toLowerCase()} right now.</div>
+      ) : (
+        list.map((f) => (
+          <button key={f.pilot_id} onClick={() => onPick(f)} className="flex w-full justify-between rounded px-2 py-1 font-mono text-sm hover:bg-accent">
+            <span className="font-bold">{emergencyLabel(f.squawk) ? "⚠ " : ""}{f.callsign}</span>
+            <span className="text-muted-foreground">{other(f) ?? "----"}</span>
+          </button>
+        ))
+      )}
+    </div>
+  );
+}
