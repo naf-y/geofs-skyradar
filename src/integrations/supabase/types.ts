@@ -14,7 +14,75 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      callsign_tags: {
+        Row: {
+          callsign: string
+          color: string
+          created_at: string
+          label: string | null
+        }
+        Insert: {
+          callsign: string
+          color?: string
+          created_at?: string
+          label?: string | null
+        }
+        Update: {
+          callsign?: string
+          color?: string
+          created_at?: string
+          label?: string | null
+        }
+        Relationships: []
+      }
+      flights: {
+        Row: {
+          aircraft: string | null
+          altitude: number
+          arrival: string | null
+          callsign: string
+          departure: string | null
+          heading: number
+          is_owner: boolean
+          lat: number
+          lon: number
+          pilot_id: string
+          speed: number
+          squawk: string
+          updated_at: string
+        }
+        Insert: {
+          aircraft?: string | null
+          altitude?: number
+          arrival?: string | null
+          callsign: string
+          departure?: string | null
+          heading?: number
+          is_owner?: boolean
+          lat: number
+          lon: number
+          pilot_id: string
+          speed?: number
+          squawk?: string
+          updated_at?: string
+        }
+        Update: {
+          aircraft?: string | null
+          altitude?: number
+          arrival?: string | null
+          callsign?: string
+          departure?: string | null
+          heading?: number
+          is_owner?: boolean
+          lat?: number
+          lon?: number
+          pilot_id?: string
+          speed?: number
+          squawk?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
