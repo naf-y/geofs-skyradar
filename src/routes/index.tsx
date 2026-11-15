@@ -1,23 +1,32 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const RadarApp = lazy(() => import("@/components/RadarApp"));
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "SkyRadar — Live GeoFS Flight Radar" },
+      { name: "description", content: "Watch GeoFS pilots fly live around the world, check airport departures and arrivals, and spot emergency squawks." },
+      { property: "og:title", content: "SkyRadar — Live GeoFS Flight Radar" },
+      { property: "og:description", content: "Live map of GeoFS flights with every airport, departures, arrivals and emergencies." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+function Loading() {
+  return <div className="flex h-screen items-center justify-center font-mono text-sm text-primary">Starting radar…</div>;
+}
+
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <ClientOnly fallback={<Loading />}>
+      <Suspense fallback={<Loading />}>
+        <RadarApp />
+      </Suspense>
+    </ClientOnly>
   );
 }

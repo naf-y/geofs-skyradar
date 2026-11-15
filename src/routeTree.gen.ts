@@ -10,33 +10,63 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AddonRouteImport } from './routes/addon'
+import { Route as OwnerRouteImport } from './routes/owner'
+import { Route as ApiPublicReportRouteImport } from './routes/api/public/report'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AddonRoute = AddonRouteImport.update({
+  id: '/addon',
+  path: '/addon',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerRoute = OwnerRouteImport.update({
+  id: '/owner',
+  path: '/owner',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicReportRoute = ApiPublicReportRouteImport.update({
+  id: '/api/public/report',
+  path: '/api/public/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/addon': typeof AddonRoute
+  '/owner': typeof OwnerRoute
+  '/api/public/report': typeof ApiPublicReportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/addon': typeof AddonRoute
+  '/owner': typeof OwnerRoute
+  '/api/public/report': typeof ApiPublicReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/addon': typeof AddonRoute
+  '/owner': typeof OwnerRoute
+  '/api/public/report': typeof ApiPublicReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/addon' | '/owner' | '/api/public/report'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/addon' | '/owner' | '/api/public/report'
+  id: '__root__' | '/' | '/addon' | '/owner' | '/api/public/report'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AddonRoute: typeof AddonRoute
+  OwnerRoute: typeof OwnerRoute
+  ApiPublicReportRoute: typeof ApiPublicReportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +78,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/addon': {
+      id: '/addon'
+      path: '/addon'
+      fullPath: '/addon'
+      preLoaderRoute: typeof AddonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner': {
+      id: '/owner'
+      path: '/owner'
+      fullPath: '/owner'
+      preLoaderRoute: typeof OwnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/report': {
+      id: '/api/public/report'
+      path: '/api/public/report'
+      fullPath: '/api/public/report'
+      preLoaderRoute: typeof ApiPublicReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AddonRoute: AddonRoute,
+  OwnerRoute: OwnerRoute,
+  ApiPublicReportRoute: ApiPublicReportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -153,3 +153,43 @@
     color: var(--color-foreground);
   }
 }
+
+/* Radar theme: deep night-sky console with cyan scope accents */
+:root {
+  --background: oklch(0.16 0.03 250);
+  --foreground: oklch(0.94 0.02 220);
+  --card: oklch(0.2 0.035 250);
+  --card-foreground: oklch(0.94 0.02 220);
+  --popover: oklch(0.2 0.035 250);
+  --popover-foreground: oklch(0.94 0.02 220);
+  --primary: oklch(0.82 0.14 200);
+  --primary-foreground: oklch(0.16 0.03 250);
+  --secondary: oklch(0.26 0.04 250);
+  --secondary-foreground: oklch(0.94 0.02 220);
+  --muted: oklch(0.24 0.035 250);
+  --muted-foreground: oklch(0.68 0.04 230);
+  --accent: oklch(0.3 0.05 230);
+  --accent-foreground: oklch(0.94 0.02 220);
+  --destructive: oklch(0.63 0.24 27);
+  --border: oklch(0.32 0.04 245);
+  --input: oklch(0.32 0.04 245);
+  --ring: oklch(0.82 0.14 200);
+  --gold: oklch(0.84 0.16 85);
+  --plane: oklch(0.7 0.17 245);
+  --emergency: oklch(0.64 0.25 27);
+}
+@theme inline {
+  --color-gold: var(--gold);
+  --color-plane: var(--plane);
+  --color-emergency: var(--emergency);
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+body { font-family: var(--font-sans); background: var(--background); color: var(--foreground); }
+.leaflet-container { background: oklch(0.13 0.03 250) !important; font-family: var(--font-sans); }
+.plane-icon { background: transparent; border: none; }
+.plane-label { font-family: var(--font-mono); font-size: 10px; font-weight: 700; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+@keyframes emergency-pulse { 0%,100% { filter: drop-shadow(0 0 2px var(--emergency)); transform: scale(1);} 50% { filter: drop-shadow(0 0 10px var(--emergency)); transform: scale(1.25);} }
+.plane-emergency svg { animation: emergency-pulse 0.9s ease-in-out infinite; }
+@keyframes owner-glow { 0%,100% { filter: drop-shadow(0 0 3px var(--gold)); } 50% { filter: drop-shadow(0 0 9px var(--gold)); } }
+.plane-owner svg { animation: owner-glow 2s ease-in-out infinite; }

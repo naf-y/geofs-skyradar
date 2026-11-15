@@ -1,0 +1,69 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { isValidSquawk, normalizeIcao } from "@/lib/flight-rules";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json" } });
+
+const num = (v: unknown, min: number, max: number) =>
+  typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? v : null;
+const str = (v: unknown, max: number) =>
+  typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+
+export const Route = createFileRoute("/api/public/report")({
+  server: {
+    handlers: {
+      OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
+      POST: async ({ request }) => {
+        let b: Record<string, unknown>;
+        try {
+          b = await request.json();
+        } catch {
+          return json({ error: "Invalid JSON" }, 400);
+        }
+        const pilotId = str(b.pilotId, 64);
+        const callsign = str(b.callsign, 24)?.toUpperCase() ?? null;
+        const lat = num(b.lat, -90, 90);
+        const lon = num(b.lon, -180, 180);
+        if (!pilotId || !callsign || lat === null || lon === null)
+          return json({ error: "pilotId, callsign, lat, lon required" }, 400);
+
+        const ownerKey = process.env.OWNER_KEY;
+        const isOwner = !!ownerKey && typeof b.ownerKey === "string" && b.ownerKey === ownerKey;
+        const squawk = typeof b.squawk === "string" ? b.squawk.trim() : "";
+        if (!isValidSquawk(squawk, isOwner))
+          return json({ error: isOwner ? "Squawk must be 0-8 digits" : "Squawk must be 0-4 digits" }, 400);
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        if (b.leaving === true) {
+          await supabaseAdmin.from("flights").delete().eq("pilot_id", pilotId);
+          return json({ ok: true });
+        }
+        const { error } = await supabaseAdmin.from("flights").upsert({
+          pilot_id: pilotId,
+          callsign,
+          aircraft: str(b.aircraft, 60),
+          lat,
+          lon,
+          altitude: num(b.altitude, -2000, 200000) ?? 0,
+          heading: num(b.heading, -720, 720) ?? 0,
+          speed: num(b.speed, 0, 5000) ?? 0,
+          squawk: squawk || "0000",
+          departure: normalizeIcao(b.departure),
+          arrival: normalizeIcao(b.arrival),
+          is_owner: isOwner,
+          updated_at: new Date().toISOString(),
+        });
+        if (error) {
+          console.error(error);
+          return json({ error: "Could not save position" }, 500);
+        }
+        return json({ ok: true, owner: isOwner });
+      },
+    },
+  },
+});
