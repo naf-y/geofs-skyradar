@@ -6,4 +6,5 @@
 - [x] Follow a flight
 - [ ] Sign-in required to appear on radar; owner recognized by email (kept private)
 - [ ] Use free, legally allowed map tiles (OpenStreetMap)
+- [ ] Store owner email as a private secret (OWNER_EMAIL)
 - [ ] 3D aircraft view (optional, later)
