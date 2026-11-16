@@ -63,6 +63,7 @@ export default function RadarApp() {
     const renderer = L.canvas({ padding: 0.5 });
     const layers = [L.layerGroup(), L.layerGroup(), L.layerGroup()];
     loadAirports().then((list) => {
+      if (map.current !== m) return;
       setAirports(list);
       for (const a of list) {
         const mk = L.circleMarker([a[2], a[3]], {
