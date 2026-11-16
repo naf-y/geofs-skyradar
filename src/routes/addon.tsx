@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { buildAddonScript } from "@/lib/addon-script";
+import { getPilotAccess } from "@/lib/pilot.functions";
+import { useAuth } from "@/lib/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/addon")({
   head: () => ({
@@ -18,8 +22,17 @@ export const Route = createFileRoute("/addon")({
 
 function AddonPage() {
   const [script, setScript] = useState("");
+  const [isOwner, setIsOwner] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
-  useEffect(() => setScript(buildAddonScript(`${window.location.origin}/api/public/report`)), []);
+  const { user, ready } = useAuth();
+  const access = useServerFn(getPilotAccess);
+  useEffect(() => {
+    if (!user) return;
+    access().then((r) => {
+      setIsOwner(r.isOwner);
+      setScript(buildAddonScript(`${window.location.origin}/api/public/report`, r.token));
+    });
+  }, [user, access]);
   const bookmarklet = script ? "javascript:" + encodeURIComponent(script) : "#";
   const copy = async (text: string, what: string) => {
     await navigator.clipboard.writeText(text);
@@ -34,6 +47,20 @@ function AddonPage() {
         <h1 className="mt-4 text-4xl font-bold">Add SkyRadar to GeoFS</h1>
         <p className="mt-2 text-muted-foreground">Your plane appears on the radar while you fly. Enter your callsign, departure and arrival airport (ICAO, like EHAM) and squawk.</p>
 
+        {ready && !user && (
+          <div className="mt-8 rounded-xl border border-primary bg-card p-6">
+            <p>Sign in first — only signed-in pilots appear on the live radar.</p>
+            <Link to="/auth" search={{ next: "/addon" }} className="mt-4 inline-block rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Sign in</Link>
+          </div>
+        )}
+        {user && (
+          <p className="mt-6 text-sm text-muted-foreground">
+            {isOwner ? <span className="font-semibold text-gold">★ Owner account recognized. </span> : null}
+            This code is personal — don't share it.{" "}
+            <button onClick={() => supabase.auth.signOut()} className="text-primary hover:underline">Sign out</button>
+          </p>
+        )}
+        {user && script && (<>
         <section className="mt-8 rounded-xl border border-border bg-card p-6">
           <h2 className="text-xl font-semibold">Option 1 — Paste into GeoFS</h2>
           <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
@@ -53,6 +80,8 @@ function AddonPage() {
           <a href={bookmarklet} onClick={(e) => e.preventDefault()} className="mt-4 inline-block rounded-md border border-primary px-4 py-2 text-sm font-semibold text-primary">✈ SkyRadar</a>
         </section>
 
+        </>)}
+
         <section className="mt-6 rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
           <h2 className="text-xl font-semibold text-foreground">Squawk codes</h2>
           <p className="mt-2">Squawk up to 4 digits. Emergency codes make your plane flash red with a ⚠ next to your callsign:</p>
@@ -61,7 +90,7 @@ function AddonPage() {
             <li><b className="text-emergency">7600</b> Radio failure</li>
             <li><b className="text-emergency">7700</b> General emergency</li>
           </ul>
-          <p className="mt-2">The site owner enters their owner key in the panel to fly golden with up to 8-digit squawks.</p>
+          <p className="mt-2">The owner's account flies golden and can squawk up to 8 digits.</p>
         </section>
       </div>
     </div>
