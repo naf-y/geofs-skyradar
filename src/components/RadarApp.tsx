@@ -53,10 +53,10 @@ export default function RadarApp() {
     if (!mapEl.current || map.current) return;
     const m = L.map(mapEl.current, { worldCopyJump: true, zoomControl: false, preferCanvas: true }).setView([30, 10], 3);
     L.control.zoom({ position: "bottomright" }).addTo(m);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap &copy; CARTO",
-      subdomains: "abcd",
-      maxZoom: 18,
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19,
+      className: "radar-tiles",
     }).addTo(m);
     map.current = m;
 

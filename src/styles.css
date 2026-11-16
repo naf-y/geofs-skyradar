@@ -193,3 +193,4 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
 .plane-emergency svg { animation: emergency-pulse 0.9s ease-in-out infinite; }
 @keyframes owner-glow { 0%,100% { filter: drop-shadow(0 0 3px var(--gold)); } 50% { filter: drop-shadow(0 0 9px var(--gold)); } }
 .plane-owner svg { animation: owner-glow 2s ease-in-out infinite; }
+.radar-tiles { filter: invert(1) hue-rotate(190deg) brightness(0.85) contrast(0.9) saturate(0.6); }
