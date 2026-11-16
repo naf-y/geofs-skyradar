@@ -20,7 +20,7 @@ export const Route = createFileRoute("/api/public/report")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
-        let b: Record<string, unknown>;
+        let b: Partial<Record<"token" | "callsign" | "lat" | "lon" | "squawk" | "leaving" | "aircraft" | "altitude" | "heading" | "speed" | "departure" | "arrival", unknown>>;
         try {
           b = await request.json();
         } catch {

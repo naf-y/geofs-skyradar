@@ -29,7 +29,7 @@ function planeIcon(f: Flight, tags: Record<string, Tag>, selected: boolean) {
     iconAnchor: [size / 2, size / 2],
     html: `<div class="${cls}" style="color:${color};position:relative">
       <svg width="${size}" height="${size}" viewBox="0 0 24 24" style="transform:rotate(${f.heading}deg);${selected ? "filter:drop-shadow(0 0 6px currentColor)" : ""}"><path fill="currentColor" stroke="#000" stroke-width="0.6" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
-      <div class="plane-label" style="position:absolute;left:${size + 2}px;top:2px;color:${color}">${emerg ? "⚠ " : ""}${escapeHtml(f.callsign)}${tags[f.callsign]?.label ? ` · ${escapeHtml(tags[f.callsign].label!)}` : ""}</div>
+      <div class="plane-label" style="position:absolute;left:${size + 2}px;top:2px;color:${color}">${emerg ? "⚠ " : ""}${escapeHtml(f.callsign)}${tags[f.callsign]?.label ? ` · ${escapeHtml(tags[f.callsign]?.label ?? "")}` : ""}</div>
     </div>`,
   });
 }
@@ -74,11 +74,11 @@ export default function RadarApp() {
         });
         mk.bindTooltip(`${a[0]}${a[5] ? " / " + a[5] : ""} — ${a[1]}`);
         mk.on("click", () => selectAirportRef.current(a));
-        layers[a[4]].addLayer(mk);
+        layers[a[4]]?.addLayer(mk);
       }
       const sync = () => {
         const z = m.getZoom();
-        [0, 3, 6].forEach((minZ, i) => (z >= minZ ? layers[i].addTo(m) : layers[i].remove()));
+        [0, 3, 6].forEach((minZ, i) => (z >= minZ ? layers[i]?.addTo(m) : layers[i]?.remove()));
       };
       m.on("zoomend", sync);
       sync();
@@ -203,7 +203,7 @@ export default function RadarApp() {
                 <div className="flex items-center gap-2 font-mono text-2xl font-bold" style={{ color: planeColor(flight, tags) }}>
                   {emergencyLabel(flight.squawk) && <AlertTriangle className="h-5 w-5" />}{flight.callsign}
                 </div>
-                <div className="text-xs text-muted-foreground">{flight.aircraft || "Unknown aircraft"}{flight.is_owner && " · ★ Owner"}{tags[flight.callsign]?.label && ` · ${tags[flight.callsign].label}`}</div>
+                <div className="text-xs text-muted-foreground">{flight.aircraft || "Unknown aircraft"}{flight.is_owner && " · ★ Owner"}{tags[flight.callsign]?.label && ` · ${tags[flight.callsign]?.label}`}</div>
               </div>
               <button onClick={() => { setSelFlight(null); setFollow(false); }} aria-label="Close"><X className="h-4 w-4" /></button>
             </div>
