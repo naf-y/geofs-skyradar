@@ -1,39 +1,33 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { emailIsOwner } from "./owner";
 
-function checkOwner(key: string) {
-  const ownerKey = process.env.OWNER_KEY;
-  if (!ownerKey || key !== ownerKey) throw new Error("Wrong owner key");
+function checkOwner(email: unknown) {
+  if (!emailIsOwner(email)) throw new Error("Only the owner can do this");
 }
 
-export const verifyOwner = createServerFn({ method: "POST" })
-  .inputValidator((d: { key: string }) => ({ key: String(d.key ?? "") }))
-  .handler(async ({ data }) => {
-    checkOwner(data.key);
-    return { ok: true };
-  });
-
 export const saveTag = createServerFn({ method: "POST" })
-  .inputValidator((d: { key: string; callsign: string; color: string; label?: string }) => {
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { callsign: string; color: string; label?: string }) => {
     const callsign = String(d.callsign ?? "").trim().toUpperCase().slice(0, 24);
     const color = String(d.color ?? "");
     if (!callsign) throw new Error("Callsign required");
     if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error("Pick a valid color");
-    return { key: String(d.key ?? ""), callsign, color, label: String(d.label ?? "").trim().slice(0, 30) || null };
+    return { callsign, color, label: String(d.label ?? "").trim().slice(0, 30) || null };
   })
-  .handler(async ({ data }) => {
-    checkOwner(data.key);
+  .handler(async ({ data, context }) => {
+    checkOwner(context.claims.email);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
-      .from("callsign_tags")
-      .upsert({ callsign: data.callsign, color: data.color, label: data.label });
+    const { error } = await supabaseAdmin.from("callsign_tags").upsert(data);
     if (error) throw new Error("Could not save tag");
     return { ok: true };
   });
 
 export const deleteTag = createServerFn({ method: "POST" })
-  .inputValidator((d: { key: string; callsign: string }) => ({ key: String(d.key ?? ""), callsign: String(d.callsign ?? "") }))
-  .handler(async ({ data }) => {
-    checkOwner(data.key);
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { callsign: string }) => ({ callsign: String(d.callsign ?? "") }))
+  .handler(async ({ data, context }) => {
+    checkOwner(context.claims.email);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("callsign_tags").delete().eq("callsign", data.callsign);
     return { ok: true };

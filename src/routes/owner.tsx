@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { deleteTag, saveTag, verifyOwner } from "@/lib/tags.functions";
+import { deleteTag, saveTag } from "@/lib/tags.functions";
+import { getPilotAccess } from "@/lib/pilot.functions";
+import { useAuth } from "@/lib/use-auth";
 import { useTags } from "@/lib/use-live-data";
 
 export const Route = createFileRoute("/owner")({
@@ -20,39 +22,26 @@ export const Route = createFileRoute("/owner")({
 });
 
 function OwnerPage() {
-  const [key, setKey] = useState("");
-  const [unlocked, setUnlocked] = useState(false);
+  const { user, ready } = useAuth();
+  const [isOwner, setIsOwner] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [callsign, setCallsign] = useState("");
   const [color, setColor] = useState("#a855f7");
   const [label, setLabel] = useState("");
   const { tags, reload } = useTags();
-  const verify = useServerFn(verifyOwner);
+  const access = useServerFn(getPilotAccess);
   const save = useServerFn(saveTag);
   const remove = useServerFn(deleteTag);
 
   useEffect(() => {
-    const k = sessionStorage.getItem("skyradar_owner");
-    if (k) verify({ data: { key: k } }).then(() => { setKey(k); setUnlocked(true); }).catch(() => sessionStorage.removeItem("skyradar_owner"));
-  }, [verify]);
-
-  const unlock = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    try {
-      await verify({ data: { key } });
-      sessionStorage.setItem("skyradar_owner", key);
-      setUnlocked(true);
-    } catch {
-      setError("That owner key is not right.");
-    }
-  };
+    if (user) access().then((r) => setIsOwner(r.isOwner)).catch(() => setIsOwner(false));
+  }, [user, access]);
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     try {
-      await save({ data: { key, callsign, color, label } });
+      await save({ data: { callsign, color, label } });
       setCallsign(""); setLabel("");
       reload();
     } catch (err) {
@@ -67,13 +56,14 @@ function OwnerPage() {
       <div className="mx-auto max-w-xl">
         <Link to="/" className="font-mono text-sm text-primary">← Back to radar</Link>
         <h1 className="mt-4 text-4xl font-bold">Owner panel</h1>
-        {!unlocked ? (
-          <form onSubmit={unlock} className="mt-6 space-y-3 rounded-xl border border-border bg-card p-6">
-            <label className="block text-sm">Owner key<input type="password" value={key} onChange={(e) => setKey(e.target.value)} className={input + " mt-1"} /></label>
-            <button className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Unlock</button>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-          </form>
-        ) : (
+        {ready && !user && (
+          <div className="mt-6 rounded-xl border border-border bg-card p-6">
+            <p className="text-sm text-muted-foreground">Sign in with the owner account to manage tags.</p>
+            <Link to="/auth" search={{ next: "/owner" }} className="mt-4 inline-block rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Sign in</Link>
+          </div>
+        )}
+        {user && isOwner === false && <p className="mt-6 text-muted-foreground">This account is not the owner.</p>}
+        {user && isOwner && (
           <>
             <form onSubmit={add} className="mt-6 space-y-3 rounded-xl border border-border bg-card p-6">
               <h2 className="text-lg font-semibold">Give a callsign a special tag</h2>
@@ -89,7 +79,7 @@ function OwnerPage() {
               {Object.values(tags).map((t) => (
                 <div key={t.callsign} className="flex items-center justify-between border-b border-border py-2 last:border-0">
                   <span className="font-mono font-bold" style={{ color: t.color }}>✈ {t.callsign} <span className="font-sans text-xs font-normal text-muted-foreground">{t.label}</span></span>
-                  <button onClick={async () => { await remove({ data: { key, callsign: t.callsign } }); reload(); }} className="text-xs text-destructive hover:underline">Remove</button>
+                  <button onClick={async () => { await remove({ data: { callsign: t.callsign } }); reload(); }} className="text-xs text-destructive hover:underline">Remove</button>
                 </div>
               ))}
             </div>

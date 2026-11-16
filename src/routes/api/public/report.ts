@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { emailIsOwner } from "@/lib/owner";
 import { isValidSquawk, normalizeIcao } from "@/lib/flight-rules";
 
 const CORS = {
@@ -19,26 +20,30 @@ export const Route = createFileRoute("/api/public/report")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
-        let b: Record<string, unknown>;
+        let b: Partial<Record<"token" | "callsign" | "lat" | "lon" | "squawk" | "leaving" | "aircraft" | "altitude" | "heading" | "speed" | "departure" | "arrival", unknown>>;
         try {
           b = await request.json();
         } catch {
           return json({ error: "Invalid JSON" }, 400);
         }
-        const pilotId = str(b.pilotId, 64);
+        const token = str(b.token, 100);
+        if (!token) return json({ error: "Sign in on the radar website and copy your personal add-on code" }, 401);
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data: tok } = await supabaseAdmin.from("pilot_tokens").select("user_id").eq("token", token).maybeSingle();
+        if (!tok) return json({ error: "Add-on code expired. Copy a fresh one from the website" }, 401);
+        const pilotId = tok.user_id;
         const callsign = str(b.callsign, 24)?.toUpperCase() ?? null;
         const lat = num(b.lat, -90, 90);
         const lon = num(b.lon, -180, 180);
         if (!pilotId || !callsign || lat === null || lon === null)
           return json({ error: "pilotId, callsign, lat, lon required" }, 400);
 
-        const ownerKey = process.env.OWNER_KEY;
-        const isOwner = !!ownerKey && typeof b.ownerKey === "string" && b.ownerKey === ownerKey;
+        const { data: u } = await supabaseAdmin.auth.admin.getUserById(pilotId);
+        const isOwner = emailIsOwner(u.user?.email);
         const squawk = typeof b.squawk === "string" ? b.squawk.trim() : "";
         if (!isValidSquawk(squawk, isOwner))
           return json({ error: isOwner ? "Squawk must be 0-8 digits" : "Squawk must be 0-4 digits" }, 400);
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         if (b.leaving === true) {
           await supabaseAdmin.from("flights").delete().eq("pilot_id", pilotId);
           return json({ ok: true });

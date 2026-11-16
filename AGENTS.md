@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Pilots appear on the radar only via `/api/public/report` with a per-account token from `pilot_tokens`; why: GeoFS runs on another site so it cannot use the browser session.
+- Owner status is decided server-side by comparing the account email to the `OWNER_EMAIL` secret; why: the owner's email must never be in code or shown to visitors.
+- Map tiles come from OpenStreetMap with attribution kept; why: free and licence-safe.
