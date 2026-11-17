@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      acars_messages: {
+        Row: {
+          callsign: string
+          created_at: string
+          id: string
+          message: string
+          pilot_id: string
+        }
+        Insert: {
+          callsign: string
+          created_at?: string
+          id?: string
+          message: string
+          pilot_id: string
+        }
+        Update: {
+          callsign?: string
+          created_at?: string
+          id?: string
+          message?: string
+          pilot_id?: string
+        }
+        Relationships: []
+      }
       callsign_tags: {
         Row: {
           callsign: string

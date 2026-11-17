@@ -15,6 +15,13 @@
       "when": 1794807295019,
       "tag": "0001_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794931799991,
+      "tag": "0002_acars_messages",
+      "breakpoints": true
     }
   ]
 }

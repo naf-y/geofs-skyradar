@@ -33,6 +33,7 @@ function AddonPage() {
       setScript(buildAddonScript(`${window.location.origin}/api/public/report`, r.token));
     });
   }, [user, access]);
+  const isPrivatePreview = typeof window !== "undefined" && /id-preview--|lovableproject\.com|localhost/.test(window.location.host);
   const bookmarklet = script ? "javascript:" + encodeURIComponent(script) : "#";
   const copy = async (text: string, what: string) => {
     await navigator.clipboard.writeText(text);
@@ -59,6 +60,11 @@ function AddonPage() {
             This code is personal — don't share it.{" "}
             <button onClick={() => supabase.auth.signOut()} className="text-primary hover:underline">Sign out</button>
           </p>
+        )}
+        {user && script && isPrivatePreview && (
+          <div className="mt-6 rounded-xl border border-emergency bg-emergency/15 p-4 text-sm">
+            <b className="text-emergency">This is the private preview.</b> GeoFS can't reach it, so you'd see "Connection problem". Publish the site, open the published address, sign in there and copy the code from that page.
+          </div>
         )}
         {user && script && (<>
         <section className="mt-8 rounded-xl border border-border bg-card p-6">
@@ -90,7 +96,7 @@ function AddonPage() {
             <li><b className="text-emergency">7600</b> Radio failure</li>
             <li><b className="text-emergency">7700</b> General emergency</li>
           </ul>
-          <p className="mt-2">The owner's account flies golden and can squawk up to 8 digits.</p>
+          <p className="mt-2">The owner's callsign shows in gold and can squawk up to 8 digits. Use the ACARS box in the panel to send short messages that show up on the radar.</p>
         </section>
       </div>
     </div>

@@ -20,7 +20,7 @@ export const Route = createFileRoute("/api/public/report")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
-        let b: Partial<Record<"token" | "callsign" | "lat" | "lon" | "squawk" | "leaving" | "aircraft" | "altitude" | "heading" | "speed" | "departure" | "arrival", unknown>>;
+        let b: Partial<Record<"token" | "callsign" | "lat" | "lon" | "squawk" | "leaving" | "aircraft" | "altitude" | "heading" | "speed" | "departure" | "arrival" | "acars", unknown>>;
         try {
           b = await request.json();
         } catch {
@@ -67,7 +67,12 @@ export const Route = createFileRoute("/api/public/report")({
           console.error(error);
           return json({ error: "Could not save position" }, 500);
         }
-        return json({ ok: true, owner: isOwner });
+        const acars = str(b.acars, 200);
+        if (acars) {
+          const { error: aErr } = await supabaseAdmin.from("acars_messages").insert({ pilot_id: pilotId, callsign, message: acars });
+          if (aErr) return json({ error: "Could not send ACARS" }, 500);
+        }
+        return json({ ok: true, owner: isOwner, acars: !!acars });
       },
     },
   },

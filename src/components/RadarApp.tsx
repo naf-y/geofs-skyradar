@@ -2,15 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, Crosshair, PlaneLanding, PlaneTakeoff, Search, X } from "lucide-react";
+import { AlertTriangle, Crosshair, Eye, Radio, PlaneLanding, PlaneTakeoff, Search, X } from "lucide-react";
 import { emergencyLabel } from "@/lib/flight-rules";
-import { loadAirports, useLiveFlights, useTags, type Airport, type Flight, type Tag } from "@/lib/use-live-data";
+import { loadAirports, useAcars, useLiveFlights, useTags, useWatchers, type Airport, type Flight, type Tag } from "@/lib/use-live-data";
 
 function planeColor(f: Flight, tags: Record<string, Tag>) {
   if (emergencyLabel(f.squawk)) return "var(--emergency)";
   const tag = tags[f.callsign];
   if (tag) return tag.color;
-  if (f.is_owner) return "var(--gold)";
   return "var(--plane)";
 }
 
@@ -21,7 +20,8 @@ function escapeHtml(s: string) {
 function planeIcon(f: Flight, tags: Record<string, Tag>, selected: boolean) {
   const color = planeColor(f, tags);
   const emerg = !!emergencyLabel(f.squawk);
-  const cls = emerg ? "plane-emergency" : f.is_owner && !tags[f.callsign] ? "plane-owner" : "";
+  const cls = emerg ? "plane-emergency" : "";
+  const labelColor = f.is_owner && !tags[f.callsign] && !emerg ? "var(--gold)" : color;
   const size = selected ? 30 : 22;
   return L.divIcon({
     className: "plane-icon",
@@ -29,7 +29,7 @@ function planeIcon(f: Flight, tags: Record<string, Tag>, selected: boolean) {
     iconAnchor: [size / 2, size / 2],
     html: `<div class="${cls}" style="color:${color};position:relative">
       <svg width="${size}" height="${size}" viewBox="0 0 24 24" style="transform:rotate(${f.heading}deg);${selected ? "filter:drop-shadow(0 0 6px currentColor)" : ""}"><path fill="currentColor" stroke="#000" stroke-width="0.6" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
-      <div class="plane-label" style="position:absolute;left:${size + 2}px;top:2px;color:${color}">${emerg ? "⚠ " : ""}${escapeHtml(f.callsign)}${tags[f.callsign]?.label ? ` · ${escapeHtml(tags[f.callsign]?.label ?? "")}` : ""}</div>
+      <div class="plane-label" style="position:absolute;left:${size + 2}px;top:2px;color:${labelColor}">${emerg ? "⚠ " : ""}${escapeHtml(f.callsign)}${tags[f.callsign]?.label ? ` · ${escapeHtml(tags[f.callsign]?.label ?? "")}` : ""}</div>
     </div>`,
   });
 }
@@ -42,6 +42,9 @@ export default function RadarApp() {
   const [selFlight, setSelFlight] = useState<string | null>(null);
   const [follow, setFollow] = useState(false);
   const [query, setQuery] = useState("");
+  const [panel, setPanel] = useState<"live" | "acars" | null>("live");
+  const watchers = useWatchers(selFlight);
+  const acars = useAcars();
 
   const mapEl = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -68,12 +71,12 @@ export default function RadarApp() {
       for (const a of list) {
         const mk = L.circleMarker([a[2], a[3]], {
           renderer,
-          radius: a[4] === 0 ? 4 : a[4] === 1 ? 3 : 2,
+          radius: a[4] === 0 ? 2.5 : a[4] === 1 ? 1.8 : 1.2,
           color: a[4] === 0 ? "#7dd3fc" : a[4] === 1 ? "#5b8db8" : "#3d5a78",
           weight: 1,
           fillOpacity: 0.8,
         });
-        mk.bindTooltip(`${a[0]}${a[5] ? " / " + a[5] : ""} — ${a[1]}`);
+        mk.bindTooltip(`ICAO ${a[0]}${a[5] ? " · IATA " + a[5] : ""} — ${a[1]}`);
         mk.on("click", () => selectAirportRef.current(a));
         layers[a[4]]?.addLayer(mk);
       }
@@ -139,7 +142,10 @@ export default function RadarApp() {
           <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-primary" /> SKYRADAR
         </div>
         <span className="hidden font-mono text-xs text-muted-foreground sm:inline">{flights.length} live · {airports.length.toLocaleString()} airports</span>
+        <span className="hidden text-[10px] italic text-muted-foreground md:inline">Inspiration from RadarTHING web</span>
         <div className="ml-auto flex gap-2">
+          <button onClick={() => setPanel(panel === "live" ? null : "live")} className={`flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs font-semibold ${panel === "live" ? "bg-accent" : ""}`}><Eye className="h-3.5 w-3.5" /> Live</button>
+          <button onClick={() => setPanel(panel === "acars" ? null : "acars")} className={`flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs font-semibold ${panel === "acars" ? "bg-accent" : ""}`}><Radio className="h-3.5 w-3.5" /> ACARS</button>
           <Link to="/addon" className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">Add to GeoFS</Link>
           <Link to="/owner" className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent">Owner</Link>
         </div>
@@ -163,7 +169,7 @@ export default function RadarApp() {
                   </button>
                 ) : (
                   <button key={r.a[0]} onClick={() => goAirport(r.a)} className="block w-full px-3 py-2 text-left text-sm hover:bg-accent">
-                    <span className="font-mono font-bold text-primary">{r.a[0]}</span> {r.a[1]} <span className="text-muted-foreground">{r.a[7]}</span>
+                    <span className="font-mono font-bold text-primary">{r.a[0]}</span>{r.a[5] && <span className="font-mono text-muted-foreground"> / {r.a[5]}</span>} {r.a[1]} <span className="text-muted-foreground">{r.a[7]}</span>
                   </button>
                 ),
               )}
@@ -187,6 +193,7 @@ export default function RadarApp() {
             <div className="flex items-start justify-between">
               <div>
                 <div className="font-mono text-2xl font-bold text-primary">{selAirport[0]}{selAirport[5] && <span className="ml-2 text-base text-muted-foreground">{selAirport[5]}</span>}</div>
+                <div className="font-mono text-[10px] text-muted-foreground">ICAO {selAirport[0]}{selAirport[5] ? ` · IATA ${selAirport[5]}` : ""}</div>
                 <div className="text-sm">{selAirport[1]}</div>
                 <div className="text-xs text-muted-foreground">{[selAirport[6], selAirport[7]].filter(Boolean).join(", ")}</div>
               </div>
@@ -204,7 +211,7 @@ export default function RadarApp() {
                 <div className="flex items-center gap-2 font-mono text-2xl font-bold" style={{ color: planeColor(flight, tags) }}>
                   {emergencyLabel(flight.squawk) && <AlertTriangle className="h-5 w-5" />}{flight.callsign}
                 </div>
-                <div className="text-xs text-muted-foreground">{flight.aircraft || "Unknown aircraft"}{flight.is_owner && " · ★ Owner"}{tags[flight.callsign]?.label && ` · ${tags[flight.callsign]?.label}`}</div>
+                <div className="text-xs text-muted-foreground">{flight.aircraft || "Unknown aircraft"}{tags[flight.callsign]?.label && ` · ${tags[flight.callsign]?.label}`}</div>
               </div>
               <button onClick={() => { setSelFlight(null); setFollow(false); }} aria-label="Close"><X className="h-4 w-4" /></button>
             </div>
@@ -216,6 +223,10 @@ export default function RadarApp() {
             {emergencyLabel(flight.squawk) && (
               <div className="mt-2 rounded-md bg-emergency/20 p-2 text-center text-sm font-bold text-emergency">SQUAWK {flight.squawk} · {emergencyLabel(flight.squawk)}</div>
             )}
+            <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Eye className="h-3.5 w-3.5" /> {watchers[flight.pilot_id] ?? 0} watching live</div>
+            {acars.filter((m) => m.pilot_id === flight.pilot_id).slice(0, 3).map((m) => (
+              <div key={m.id} className="mt-1 rounded bg-muted px-2 py-1 font-mono text-[11px]"><span className="text-primary">ACARS</span> {m.message}</div>
+            ))}
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
               <Stat label="Altitude" value={`${Math.round(flight.altitude).toLocaleString()} ft`} />
               <Stat label="Speed" value={`${Math.round(flight.speed)} kt`} />
@@ -232,8 +243,34 @@ export default function RadarApp() {
         )}
       </aside>
 
+      {panel && (
+        <aside className="absolute right-3 top-14 z-[500] max-h-[calc(100vh-8rem)] w-[min(300px,calc(100vw-1.5rem))] overflow-y-auto rounded-lg border border-border bg-card/95 p-4 shadow-xl">
+          <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {panel === "live" ? "Most watched right now" : "ACARS feed"}
+            <button onClick={() => setPanel(null)} aria-label="Close"><X className="h-4 w-4" /></button>
+          </div>
+          {panel === "live" ? (() => {
+            const ranked = flights.map((f) => ({ f, n: watchers[f.pilot_id] ?? 0 })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n).slice(0, 10);
+            return ranked.length === 0 ? <div className="text-xs text-muted-foreground">Nobody is watching a flight yet. Click a plane to start.</div> : ranked.map((r, i) => (
+              <button key={r.f.pilot_id} onClick={() => goFlight(r.f)} className="flex w-full items-center justify-between rounded px-2 py-1 font-mono text-sm hover:bg-accent">
+                <span><span className="mr-2 text-muted-foreground">#{i + 1}</span><span className="font-bold" style={{ color: r.f.is_owner && !tags[r.f.callsign] ? "var(--gold)" : undefined }}>{r.f.callsign}</span></span>
+                <span className="flex items-center gap-1 text-xs text-muted-foreground"><Eye className="h-3 w-3" />{r.n}</span>
+              </button>
+            ));
+          })() : acars.length === 0 ? <div className="text-xs text-muted-foreground">No ACARS messages yet. Pilots send them from the GeoFS panel.</div> : acars.map((m) => {
+            const live = flights.find((f) => f.pilot_id === m.pilot_id);
+            return (
+              <button key={m.id} disabled={!live} onClick={() => live && goFlight(live)} className="block w-full border-b border-border py-1.5 text-left font-mono text-xs last:border-0 enabled:hover:bg-accent">
+                <span className="font-bold text-primary">{m.callsign}</span> <span className="text-muted-foreground">{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                <div>{m.message}</div>
+              </button>
+            );
+          })}
+        </aside>
+      )}
+
       <div className="absolute bottom-3 left-3 z-[500] flex gap-3 rounded-md bg-card/90 px-3 py-1.5 text-xs">
-        <span className="text-gold">✈ Owner</span><span className="text-plane">✈ Pilot</span><span className="text-emergency">⚠ Emergency</span>
+        <span className="text-gold">Owner callsign</span><span className="text-plane">✈ Pilot</span><span className="text-emergency">⚠ Emergency</span>
       </div>
     </div>
   );

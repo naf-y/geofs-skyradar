@@ -70,3 +70,37 @@ export function loadAirports() {
   airportCache ??= fetch("/airports.json").then((r) => r.json());
   return airportCache;
 }
+
+export type Acars = Database["public"]["Tables"]["acars_messages"]["Row"];
+export function useAcars() {
+  const [msgs, setMsgs] = useState<Acars[]>([]);
+  useEffect(() => {
+    supabase.from("acars_messages").select("*").order("created_at", { ascending: false }).limit(50)
+      .then(({ data }) => data && setMsgs(data));
+    const channel = supabase
+      .channel(`acars-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "acars_messages" }, (p) =>
+        setMsgs((prev) => [p.new as Acars, ...prev].slice(0, 50)))
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
+  return msgs;
+}
+
+/** Shares which flight this viewer is watching and returns watcher counts per pilot. */
+export function useWatchers(watching: string | null) {
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [channel, setChannel] = useState<ReturnType<typeof supabase.channel> | null>(null);
+  useEffect(() => {
+    const ch = supabase.channel("radar-watchers", { config: { presence: { key: crypto.randomUUID() } } });
+    ch.on("presence", { event: "sync" }, () => {
+      const c: Record<string, number> = {};
+      for (const list of Object.values(ch.presenceState<{ watching: string | null }>()))
+        for (const p of list.slice(0, 1)) if (p.watching) c[p.watching] = (c[p.watching] ?? 0) + 1;
+      setCounts(c);
+    }).subscribe((s) => { if (s === "SUBSCRIBED") setChannel(ch); });
+    return () => { supabase.removeChannel(ch); };
+  }, []);
+  useEffect(() => { channel?.track({ watching }); }, [channel, watching]);
+  return counts;
+}
