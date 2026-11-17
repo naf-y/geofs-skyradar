@@ -244,7 +244,7 @@ export default function RadarApp() {
       </aside>
 
       {panel && (
-        <aside className="absolute bottom-12 left-3 right-3 z-[600] max-h-[40vh] sm:bottom-auto sm:left-auto sm:right-3 sm:top-14 sm:max-h-[calc(100vh-8rem)] sm:w-[300px] overflow-y-auto rounded-lg border border-border bg-card/95 p-4 shadow-xl">
+        <aside className="absolute bottom-20 left-3 right-3 z-[600] max-h-[40vh] sm:bottom-auto sm:left-auto sm:right-3 sm:top-14 sm:max-h-[calc(100vh-8rem)] sm:w-[300px] overflow-y-auto rounded-lg border border-border bg-card/95 p-4 shadow-xl">
           <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             {panel === "live" ? "Most watched right now" : "ACARS feed"}
             <button onClick={() => setPanel(null)} aria-label="Close"><X className="h-4 w-4" /></button>
