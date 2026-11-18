@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { deleteTag, saveTag } from "@/lib/tags.functions";
 import { getPilotAccess } from "@/lib/pilot.functions";
 import { useAuth } from "@/lib/use-auth";
-import { useTags } from "@/lib/use-live-data";
+import { usePilotDirectory, useTags } from "@/lib/use-live-data";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/owner")({
   head: () => ({
@@ -29,6 +30,8 @@ function OwnerPage() {
   const [color, setColor] = useState("#a855f7");
   const [label, setLabel] = useState("");
   const { tags, reload } = useTags();
+  const pilots = usePilotDirectory();
+  const [pilotQuery, setPilotQuery] = useState("");
   const access = useServerFn(getPilotAccess);
   const save = useServerFn(saveTag);
   const remove = useServerFn(deleteTag);
@@ -65,6 +68,15 @@ function OwnerPage() {
         {user && isOwner === false && <p className="mt-6 text-muted-foreground">This account is not the owner.</p>}
         {user && isOwner && (
           <>
+            <section className="mt-6 border-y border-border py-4">
+              <h2 className="text-lg font-semibold">Public GeoFS pilot directory</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Self-reported IDs and callsigns · includes offline pilots</p>
+              <input aria-label="Find public GeoFS pilot" placeholder="GeoFS ID or callsign" value={pilotQuery} onChange={(e) => setPilotQuery(e.target.value)} className={input + " mt-3"} />
+              <div className="mt-3 max-h-64 overflow-auto">
+                {pilots.filter((p) => p.geofs_id.includes(pilotQuery.trim()) || p.callsign.includes(pilotQuery.toUpperCase())).map((p) => <Button key={p.pilot_id} variant="ghost" onClick={() => setCallsign(p.callsign)} className="flex h-auto w-full justify-between py-2"><span className="truncate font-mono">{p.callsign}</span><span className="text-xs text-muted-foreground">{p.geofs_id}</span></Button>)}
+                {!pilots.length && <p className="text-sm text-muted-foreground">No public pilot identities shared yet.</p>}
+              </div>
+            </section>
             <form onSubmit={add} className="mt-6 space-y-3 rounded-xl border border-border bg-card p-6">
               <h2 className="text-lg font-semibold">Give a callsign a special tag</h2>
               <input placeholder="Callsign (e.g. STREAMER1)" value={callsign} onChange={(e) => setCallsign(e.target.value.toUpperCase())} className={input + " font-mono"} />

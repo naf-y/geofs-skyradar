@@ -5,6 +5,32 @@ import { STALE_MS, isLive } from "./flight-rules";
 
 export type Flight = Database["public"]["Tables"]["flights"]["Row"];
 export type Tag = Database["public"]["Tables"]["callsign_tags"]["Row"];
+export type Position = Database["public"]["Tables"]["flight_positions"]["Row"];
+
+export function useFlightTrail(pilotId: string | null) {
+  const [positions, setPositions] = useState<Position[]>([]);
+  useEffect(() => {
+    setPositions([]);
+    if (!pilotId) return;
+    let active = true;
+    const load = async () => {
+      const { data } = await supabase.from("flight_positions").select("*").eq("pilot_id", pilotId).order("recorded_at", { ascending: false }).limit(6000);
+      if (active && data) setPositions(data.reverse());
+    };
+    load();
+    const interval = setInterval(load, 4000);
+    return () => { active = false; clearInterval(interval); };
+  }, [pilotId]);
+  return positions;
+}
+
+export function usePilotDirectory() {
+  const [pilots, setPilots] = useState<Database["public"]["Tables"]["radar_pilots"]["Row"][]>([]);
+  useEffect(() => {
+    supabase.from("radar_pilots").select("*").order("updated_at", { ascending: false }).limit(1000).then(({ data }) => { if (data) setPilots(data); });
+  }, []);
+  return pilots;
+}
 
 export function useLiveFlights() {
   const [rows, setRows] = useState<Record<string, Flight>>({});

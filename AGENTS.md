@@ -33,3 +33,7 @@ use the editor.
 - Pilots appear on the radar only via `/api/public/report` with a per-account token from `pilot_tokens`; why: GeoFS runs on another site so it cannot use the browser session.
 - Owner status is decided server-side by comparing the account email to the `OWNER_EMAIL` secret; why: the owner's email must never be in code or shown to visitors.
 - Map tiles come from OpenStreetMap with attribution kept; why: free and licence-safe.
+- Email-free pilot access uses hashed private capability tokens in radar_access; GeoFS IDs are self-reported, never identity proof or owner authorization.
+- The public pilot directory contains only opted-in GeoFS IDs and callsigns; never copy GeoFS session data or private account fields.
+- Persist report positions for selected-flight trails, clear on STOP or stale session, and prune after 12 hours; why: trails survive viewer reloads without joining separate flights.
+- The uploaded 3DS aircraft is converted offline to a normalized GLB and rendered only in the client-only radar subtree; why: avoid runtime conversion and SSR WebGL access.

@@ -7,4 +7,10 @@
 - [x] Sign-in required to appear on radar; owner recognized by email (kept private)
 - [x] Use free, legally allowed map tiles (OpenStreetMap)
 - [x] Store owner email as a private secret (OWNER_EMAIL)
-- [ ] 3D aircraft view (optional, later)
+- [ ] Flight trails and planned route
+- [ ] Protect add-on typing from GeoFS shortcuts
+- [ ] Replace email pilot access with verified GeoFS ID; add identity confirmation and offline directory
+- [ ] Remove inspiration text and use uploaded logo
+- [ ] 3D aircraft view using uploaded 737
+- [ ] Keep private information off public radar
+- [ ] Remove legend when final website is requested (waiting for final request)

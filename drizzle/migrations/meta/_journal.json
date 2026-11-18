@@ -22,6 +22,20 @@
       "when": 1794931799991,
       "tag": "0002_acars_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794981871113,
+      "tag": "0003_flight_trails_public_pilot_directory",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794981890321,
+      "tag": "0004_private_geofs_radar_access",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,13 @@
+ALTER TABLE public.flights ADD COLUMN geofs_id text;
+CREATE TABLE public.radar_pilots (pilot_id uuid PRIMARY KEY, geofs_id text NOT NULL CHECK (geofs_id ~ '^[1-9][0-9]{0,11}$'), callsign text NOT NULL CHECK (length(callsign) BETWEEN 1 AND 24), updated_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.radar_pilots TO anon, authenticated;
+GRANT ALL ON public.radar_pilots TO service_role;
+ALTER TABLE public.radar_pilots ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public pilot identities only" ON public.radar_pilots FOR SELECT TO anon, authenticated USING (true);
+CREATE TABLE public.flight_positions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), pilot_id text NOT NULL, lat double precision NOT NULL CHECK (lat BETWEEN -90 AND 90), lon double precision NOT NULL CHECK (lon BETWEEN -180 AND 180), recorded_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.flight_positions TO anon, authenticated;
+GRANT ALL ON public.flight_positions TO service_role;
+ALTER TABLE public.flight_positions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Recent public flight trails" ON public.flight_positions FOR SELECT TO anon, authenticated USING (recorded_at > now() - interval '12 hours');
+CREATE INDEX flight_positions_pilot_time ON public.flight_positions (pilot_id, recorded_at DESC);
+ALTER PUBLICATION supabase_realtime ADD TABLE public.flight_positions;

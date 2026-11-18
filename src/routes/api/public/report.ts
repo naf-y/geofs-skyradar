@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { emailIsOwner } from "@/lib/owner";
 import { isValidSquawk, normalizeIcao } from "@/lib/flight-rules";
+import { tokenHash } from "@/lib/geofs-access.functions";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -26,30 +27,35 @@ export const Route = createFileRoute("/api/public/report")({
         } catch {
           return json({ error: "Invalid JSON" }, 400);
         }
+        if (!b || typeof b !== "object" || Array.isArray(b)) return json({ error: "Invalid report" }, 400);
         const token = str(b.token, 100);
         if (!token) return json({ error: "Sign in on the radar website and copy your personal add-on code" }, 401);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: tok } = await supabaseAdmin.from("pilot_tokens").select("user_id").eq("token", token).maybeSingle();
-        if (!tok) return json({ error: "Add-on code expired. Copy a fresh one from the website" }, 401);
-        const pilotId = tok.user_id;
-        const callsign = str(b.callsign, 24)?.toUpperCase() ?? null;
+        const { data: geoPilot } = tok ? { data: null } : await supabaseAdmin.from("radar_access").select("pilot_id,geofs_id,callsign").eq("token_hash", await tokenHash(token)).maybeSingle();
+        if (!tok && !geoPilot) return json({ error: "Add-on code expired. Copy a fresh one from the website" }, 401);
+        const pilotId = tok?.user_id ?? geoPilot?.pilot_id;
+        const callsign = geoPilot?.callsign ?? str(b.callsign, 24)?.toUpperCase() ?? null;
         const lat = num(b.lat, -90, 90);
         const lon = num(b.lon, -180, 180);
         if (!pilotId || !callsign || lat === null || lon === null)
           return json({ error: "pilotId, callsign, lat, lon required" }, 400);
 
-        const { data: u } = await supabaseAdmin.auth.admin.getUserById(pilotId);
-        const isOwner = emailIsOwner(u.user?.email);
+        const isOwner = tok ? emailIsOwner((await supabaseAdmin.auth.admin.getUserById(tok.user_id)).data.user?.email) : false;
         const squawk = typeof b.squawk === "string" ? b.squawk.trim() : "";
         if (!isValidSquawk(squawk, isOwner))
           return json({ error: isOwner ? "Squawk must be 0-8 digits" : "Squawk must be 0-4 digits" }, 400);
 
         if (b.leaving === true) {
           await supabaseAdmin.from("flights").delete().eq("pilot_id", pilotId);
+          await supabaseAdmin.from("flight_positions").delete().eq("pilot_id", pilotId);
           return json({ ok: true });
         }
+        const { data: previous } = await supabaseAdmin.from("flights").select("updated_at").eq("pilot_id", pilotId).maybeSingle();
+        if (!previous || Date.now() - new Date(previous.updated_at).getTime() > 60000) await supabaseAdmin.from("flight_positions").delete().eq("pilot_id", pilotId);
         const { error } = await supabaseAdmin.from("flights").upsert({
           pilot_id: pilotId,
+          geofs_id: geoPilot?.geofs_id ?? null,
           callsign,
           aircraft: str(b.aircraft, 60),
           lat,
@@ -67,6 +73,9 @@ export const Route = createFileRoute("/api/public/report")({
           console.error(error);
           return json({ error: "Could not save position" }, 500);
         }
+        const { error: trailError } = await supabaseAdmin.from("flight_positions").insert({ pilot_id: pilotId, lat, lon });
+        if (trailError) return json({ error: "Position saved, but flight trail could not be saved" }, 500);
+        await supabaseAdmin.from("flight_positions").delete().eq("pilot_id", pilotId).lt("recorded_at", new Date(Date.now() - 12 * 3600000).toISOString());
         const acars = str(b.acars, 200);
         if (acars) {
           const { error: aErr } = await supabaseAdmin.from("acars_messages").insert({ pilot_id: pilotId, callsign, message: acars });

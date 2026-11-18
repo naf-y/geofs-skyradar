@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Crosshair, Eye, Radio, PlaneLanding, PlaneTakeoff, Search, X } from "lucide-react";
 import { emergencyLabel } from "@/lib/flight-rules";
-import { loadAirports, useAcars, useLiveFlights, useTags, useWatchers, type Airport, type Flight, type Tag } from "@/lib/use-live-data";
+import { loadAirports, useAcars, useLiveFlights, useFlightTrail, useTags, useWatchers, type Airport, type Flight, type Tag } from "@/lib/use-live-data";
+import { Button } from "@/components/ui/button";
+import logo from "@/assets/skyradar-logo.png.asset.json";
+
+const AircraftView = lazy(() => import("./AircraftView"));
 
 function planeColor(f: Flight, tags: Record<string, Tag>) {
   if (emergencyLabel(f.squawk)) return "var(--emergency)";
@@ -14,7 +18,7 @@ function planeColor(f: Flight, tags: Record<string, Tag>) {
 }
 
 function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 }
 
 function planeIcon(f: Flight, tags: Record<string, Tag>, selected: boolean) {
@@ -41,6 +45,8 @@ export default function RadarApp() {
   const [selAirport, setSelAirport] = useState<Airport | null>(null);
   const [selFlight, setSelFlight] = useState<string | null>(null);
   const [follow, setFollow] = useState(false);
+  const [view3d, setView3d] = useState(false);
+  const trail = useFlightTrail(selFlight);
   const [query, setQuery] = useState("");
   const [panel, setPanel] = useState<"live" | "acars" | null>("live");
   const watchers = useWatchers(selFlight);
@@ -114,6 +120,25 @@ export default function RadarApp() {
   }, [flights, tags, selFlight, follow]);
 
   const flight = flights.find((f) => f.pilot_id === selFlight) ?? null;
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !flight) return;
+    const layers = L.layerGroup().addTo(m);
+    const style = getComputedStyle(document.documentElement);
+    const color = style.getPropertyValue("--primary").trim();
+    // Split at the date line: do not draw a false line across the whole world.
+    const segments: [number, number][][] = [[]];
+    for (const p of trail) {
+      const current = segments[segments.length - 1];
+      const previous = current?.[current.length - 1];
+      if (previous && Math.abs(previous[1] - p.lon) > 180) segments.push([]);
+      segments[segments.length - 1]?.push([p.lat, p.lon]);
+    }
+    for (const points of segments) if (points.length > 1) L.polyline(points, { color, weight: 3, opacity: 0.85 }).addTo(layers);
+    const arrival = airports.find((a) => a[0] === flight.arrival);
+    if (arrival && Math.abs(flight.lon - arrival[3]) < 180) L.polyline([[flight.lat, flight.lon], [arrival[2], arrival[3]]], { color, weight: 1.5, opacity: 0.6, dashArray: "6 8" }).addTo(layers);
+    return () => { layers.remove(); };
+  }, [flight, trail, airports]);
   const deps = selAirport ? flights.filter((f) => f.departure === selAirport[0]) : [];
   const arrs = selAirport ? flights.filter((f) => f.arrival === selAirport[0]) : [];
   const emergencies = flights.filter((f) => emergencyLabel(f.squawk));
@@ -139,10 +164,9 @@ export default function RadarApp() {
 
       <header className="absolute left-0 right-0 top-0 z-[500] flex items-center gap-3 border-b border-border bg-background/85 px-4 py-2 backdrop-blur">
         <div className="flex items-center gap-2 shrink-0 font-mono text-sm font-bold tracking-widest text-primary">
-          <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-primary" /><span className="hidden min-[420px]:inline">SKYRADAR</span>
+          <img src={logo.url} alt="SkyRadar logo" className="h-8 w-8" /><span className="hidden min-[420px]:inline">SKYRADAR</span>
         </div>
         <span className="hidden font-mono text-xs text-muted-foreground sm:inline">{flights.length} live · {airports.length.toLocaleString()} airports</span>
-        <span className="hidden text-[10px] italic text-muted-foreground md:inline">Inspiration from RadarTHING web</span>
         <div className="ml-auto flex shrink-0 gap-1.5 sm:gap-2">
           <button aria-label="Live" onClick={() => setPanel(panel === "live" ? null : "live")} className={`flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs font-semibold ${panel === "live" ? "bg-accent" : ""}`}><Eye className="h-3.5 w-3.5" /><span className="hidden sm:inline">Live</span></button>
           <button aria-label="ACARS" onClick={() => setPanel(panel === "acars" ? null : "acars")} className={`flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs font-semibold ${panel === "acars" ? "bg-accent" : ""}`}><Radio className="h-3.5 w-3.5" /><span className="hidden sm:inline">ACARS</span></button>
@@ -212,6 +236,7 @@ export default function RadarApp() {
                   {emergencyLabel(flight.squawk) && <AlertTriangle className="h-5 w-5" />}{flight.callsign}
                 </div>
                 <div className="text-xs text-muted-foreground">{flight.aircraft || "Unknown aircraft"}{tags[flight.callsign]?.label && ` · ${tags[flight.callsign]?.label}`}</div>
+                {flight.geofs_id && <div className="mt-1 font-mono text-xs text-muted-foreground">GeoFS ID {flight.geofs_id} · self-reported</div>}
               </div>
               <button onClick={() => { setSelFlight(null); setFollow(false); }} aria-label="Close"><X className="h-4 w-4" /></button>
             </div>
@@ -239,6 +264,7 @@ export default function RadarApp() {
             >
               <Crosshair className="h-4 w-4" /> {follow ? "Following" : "Follow"}
             </button>
+            <Button variant="outline" className="mt-2 w-full" onClick={() => setView3d(true)}>3D aircraft</Button>
           </div>
         )}
       </aside>
@@ -270,8 +296,9 @@ export default function RadarApp() {
       )}
 
       <div className="absolute bottom-3 left-3 z-[500] flex max-w-[calc(100vw-5rem)] flex-wrap gap-x-3 rounded-md bg-card/90 px-3 py-1.5 text-xs">
-        <span className="text-gold">Owner callsign</span><span className="text-plane">✈ Pilot</span><span className="text-emergency">⚠ Emergency</span><span className="italic text-muted-foreground md:hidden">Inspiration from RadarTHING web</span>
+        <span className="text-gold">Owner callsign</span><span className="text-plane">✈ Pilot</span><span className="text-emergency">⚠ Emergency</span>
       </div>
+      {view3d && flight && <Suspense fallback={<div className="absolute inset-0 z-[700] flex items-center justify-center bg-background text-primary">Loading aircraft…</div>}><AircraftView flight={flight} onClose={() => setView3d(false)} /></Suspense>}
     </div>
   );
 }

@@ -59,6 +59,30 @@ export type Database = {
         }
         Relationships: []
       }
+      flight_positions: {
+        Row: {
+          id: string
+          lat: number
+          lon: number
+          pilot_id: string
+          recorded_at: string
+        }
+        Insert: {
+          id?: string
+          lat: number
+          lon: number
+          pilot_id: string
+          recorded_at?: string
+        }
+        Update: {
+          id?: string
+          lat?: number
+          lon?: number
+          pilot_id?: string
+          recorded_at?: string
+        }
+        Relationships: []
+      }
       flights: {
         Row: {
           aircraft: string | null
@@ -66,6 +90,7 @@ export type Database = {
           arrival: string | null
           callsign: string
           departure: string | null
+          geofs_id: string | null
           heading: number
           is_owner: boolean
           lat: number
@@ -81,6 +106,7 @@ export type Database = {
           arrival?: string | null
           callsign: string
           departure?: string | null
+          geofs_id?: string | null
           heading?: number
           is_owner?: boolean
           lat: number
@@ -96,6 +122,7 @@ export type Database = {
           arrival?: string | null
           callsign?: string
           departure?: string | null
+          geofs_id?: string | null
           heading?: number
           is_owner?: boolean
           lat?: number
@@ -122,6 +149,51 @@ export type Database = {
           created_at?: string
           token?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      radar_access: {
+        Row: {
+          callsign: string
+          created_at: string
+          geofs_id: string
+          pilot_id: string
+          token_hash: string
+        }
+        Insert: {
+          callsign: string
+          created_at?: string
+          geofs_id: string
+          pilot_id?: string
+          token_hash: string
+        }
+        Update: {
+          callsign?: string
+          created_at?: string
+          geofs_id?: string
+          pilot_id?: string
+          token_hash?: string
+        }
+        Relationships: []
+      }
+      radar_pilots: {
+        Row: {
+          callsign: string
+          geofs_id: string
+          pilot_id: string
+          updated_at: string
+        }
+        Insert: {
+          callsign: string
+          geofs_id: string
+          pilot_id: string
+          updated_at?: string
+        }
+        Update: {
+          callsign?: string
+          geofs_id?: string
+          pilot_id?: string
+          updated_at?: string
         }
         Relationships: []
       }
