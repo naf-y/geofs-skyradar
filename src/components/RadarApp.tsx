@@ -6,7 +6,6 @@ import { AlertTriangle, Crosshair, Eye, Radio, PlaneLanding, PlaneTakeoff, Searc
 import { emergencyLabel } from "@/lib/flight-rules";
 import { loadAirports, useAcars, useLiveFlights, useFlightTrail, useTags, useWatchers, type Airport, type Flight, type Tag } from "@/lib/use-live-data";
 import { Button } from "@/components/ui/button";
-import logo from "@/assets/skyradar-logo.png.asset.json";
 
 const AircraftView = lazy(() => import("./AircraftView"));
 
@@ -60,11 +59,12 @@ export default function RadarApp() {
 
   useEffect(() => {
     if (!mapEl.current || map.current) return;
-    const m = L.map(mapEl.current, { worldCopyJump: true, zoomControl: false, preferCanvas: true }).setView([30, 10], 3);
+    const m = L.map(mapEl.current, { zoomControl: false, preferCanvas: true, minZoom: 2, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1 }).setView([30, 10], 3);
     L.control.zoom({ position: "bottomright" }).addTo(m);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 19,
+      noWrap: true,
       className: "radar-tiles",
     }).addTo(m);
     map.current = m;
@@ -164,7 +164,7 @@ export default function RadarApp() {
 
       <header className="absolute left-0 right-0 top-0 z-[500] flex items-center gap-3 border-b border-border bg-background/85 px-4 py-2 backdrop-blur">
         <div className="flex items-center gap-2 shrink-0 font-mono text-sm font-bold tracking-widest text-primary">
-          <img src={logo.url} alt="SkyRadar logo" className="h-8 w-8" /><span className="hidden min-[420px]:inline">SKYRADAR</span>
+          <span>SKYRADAR</span>
         </div>
         <span className="hidden font-mono text-xs text-muted-foreground sm:inline">{flights.length} live · {airports.length.toLocaleString()} airports</span>
         <div className="ml-auto flex shrink-0 gap-1.5 sm:gap-2">
@@ -276,8 +276,8 @@ export default function RadarApp() {
             <button onClick={() => setPanel(null)} aria-label="Close"><X className="h-4 w-4" /></button>
           </div>
           {panel === "live" ? (() => {
-            const ranked = flights.map((f) => ({ f, n: watchers[f.pilot_id] ?? 0 })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n).slice(0, 10);
-            return ranked.length === 0 ? <div className="text-xs text-muted-foreground">Nobody is watching a flight yet. Click a plane to start.</div> : ranked.map((r, i) => (
+            const ranked = flights.map((f) => ({ f, n: watchers[f.pilot_id] ?? 0 })).filter((r) => r.n >= 2).sort((a, b) => b.n - a.n).slice(0, 10);
+            return ranked.length === 0 ? <div className="text-xs text-muted-foreground">Pilots appear here once at least 2 people watch their flight.</div> : ranked.map((r, i) => (
               <button key={r.f.pilot_id} onClick={() => goFlight(r.f)} className="flex w-full items-center justify-between rounded px-2 py-1 font-mono text-sm hover:bg-accent">
                 <span><span className="mr-2 text-muted-foreground">#{i + 1}</span><span className="font-bold" style={{ color: r.f.is_owner && !tags[r.f.callsign] ? "var(--gold)" : undefined }}>{r.f.callsign}</span></span>
                 <span className="flex items-center gap-1 text-xs text-muted-foreground"><Eye className="h-3 w-3" />{r.n}</span>
@@ -295,9 +295,6 @@ export default function RadarApp() {
         </aside>
       )}
 
-      <div className="absolute bottom-3 left-3 z-[500] flex max-w-[calc(100vw-5rem)] flex-wrap gap-x-3 rounded-md bg-card/90 px-3 py-1.5 text-xs">
-        <span className="text-gold">Owner callsign</span><span className="text-plane">✈ Pilot</span><span className="text-emergency">⚠ Emergency</span>
-      </div>
       {view3d && flight && <Suspense fallback={<div className="absolute inset-0 z-[700] flex items-center justify-center bg-background text-primary">Loading aircraft…</div>}><AircraftView flight={flight} onClose={() => setView3d(false)} /></Suspense>}
     </div>
   );

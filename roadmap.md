@@ -10,7 +10,11 @@
 - [ ] Flight trails and planned route
 - [ ] Protect add-on typing from GeoFS shortcuts
 - [ ] Replace email pilot access with verified GeoFS ID; add identity confirmation and offline directory
-- [ ] Remove inspiration text and use uploaded logo
+- [x] Remove inspiration text and logo
 - [ ] 3D aircraft view using uploaded 737
 - [ ] Keep private information off public radar
-- [ ] Remove legend when final website is requested (waiting for final request)
+- [x] Remove legend
+- [x] Clear old ACARS on new flight; remove own ACARS from GeoFS; UPDATE button
+- [x] GeoFS ID-only sign-in
+- [x] #1 Tracked Live in GeoFS; leaderboard needs 2+ watchers
+- [x] Stronger GeoFS typing protection; no repeating world map

@@ -14,6 +14,7 @@ import { Route as AddonRouteImport } from './routes/addon'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as OwnerRouteImport } from './routes/owner'
 import { Route as ApiPublicReportRouteImport } from './routes/api/public/report'
+import { Route as ApiPublicWatchRouteImport } from './routes/api/public/watch'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,11 @@ const ApiPublicReportRoute = ApiPublicReportRouteImport.update({
   path: '/api/public/report',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWatchRoute = ApiPublicWatchRouteImport.update({
+  id: '/api/public/watch',
+  path: '/api/public/watch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/owner': typeof OwnerRoute
   '/api/public/report': typeof ApiPublicReportRoute
+  '/api/public/watch': typeof ApiPublicWatchRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/owner': typeof OwnerRoute
   '/api/public/report': typeof ApiPublicReportRoute
+  '/api/public/watch': typeof ApiPublicWatchRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +70,33 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/owner': typeof OwnerRoute
   '/api/public/report': typeof ApiPublicReportRoute
+  '/api/public/watch': typeof ApiPublicWatchRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/addon' | '/auth' | '/owner' | '/api/public/report'
+  fullPaths:
+    | '/'
+    | '/addon'
+    | '/auth'
+    | '/owner'
+    | '/api/public/report'
+    | '/api/public/watch'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/addon' | '/auth' | '/owner' | '/api/public/report'
-  id: '__root__' | '/' | '/addon' | '/auth' | '/owner' | '/api/public/report'
+  to:
+    | '/'
+    | '/addon'
+    | '/auth'
+    | '/owner'
+    | '/api/public/report'
+    | '/api/public/watch'
+  id:
+    | '__root__'
+    | '/'
+    | '/addon'
+    | '/auth'
+    | '/owner'
+    | '/api/public/report'
+    | '/api/public/watch'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -77,6 +105,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   OwnerRoute: typeof OwnerRoute
   ApiPublicReportRoute: typeof ApiPublicReportRoute
+  ApiPublicWatchRoute: typeof ApiPublicWatchRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -116,6 +145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicReportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/watch': {
+      id: '/api/public/watch'
+      path: '/api/public/watch'
+      fullPath: '/api/public/watch'
+      preLoaderRoute: typeof ApiPublicWatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -125,6 +161,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   OwnerRoute: OwnerRoute,
   ApiPublicReportRoute: ApiPublicReportRoute,
+  ApiPublicWatchRoute: ApiPublicWatchRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

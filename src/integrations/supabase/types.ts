@@ -83,6 +83,24 @@ export type Database = {
         }
         Relationships: []
       }
+      flight_watchers: {
+        Row: {
+          pilot_id: string
+          seen_at: string
+          viewer_id: string
+        }
+        Insert: {
+          pilot_id: string
+          seen_at?: string
+          viewer_id: string
+        }
+        Update: {
+          pilot_id?: string
+          seen_at?: string
+          viewer_id?: string
+        }
+        Relationships: []
+      }
       flights: {
         Row: {
           aircraft: string | null

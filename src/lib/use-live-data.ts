@@ -107,8 +107,11 @@ export function useAcars() {
       .channel(`acars-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "acars_messages" }, (p) =>
         setMsgs((prev) => [p.new as Acars, ...prev].slice(0, 50)))
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "acars_messages" }, (p) =>
+        setMsgs((prev) => prev.filter((m) => m.id !== (p.old as Acars).id)))
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    const reload = setInterval(() => supabase.from("acars_messages").select("*").order("created_at", { ascending: false }).limit(50).then(({ data }) => data && setMsgs(data)), 20000);
+    return () => { clearInterval(reload); supabase.removeChannel(channel); };
   }, []);
   return msgs;
 }
@@ -128,5 +131,14 @@ export function useWatchers(watching: string | null) {
     return () => { supabase.removeChannel(ch); };
   }, []);
   useEffect(() => { channel?.track({ watching }); }, [channel, watching]);
+  useEffect(() => {
+    const viewerId = (window.__skyViewer ??= crypto.randomUUID());
+    const beat = () => fetch("/api/public/watch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ viewerId, pilotId: watching }), keepalive: true }).catch(() => {});
+    beat();
+    const t = watching ? setInterval(beat, 15000) : undefined;
+    return () => clearInterval(t);
+  }, [watching]);
   return counts;
 }
+
+declare global { interface Window { __skyViewer?: string } }

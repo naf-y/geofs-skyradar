@@ -12,3 +12,9 @@ describe("public GeoFS identity", () => {
     expect(geoIdentitySchema.safeParse({ geofsId: "mail@example.test", callsign: "PILOT" }).success).toBe(false);
   });
 });
+describe("GeoFS ID only sign-in", () => {
+  it("needs only the GeoFS ID", async () => {
+    const { geoIdSchema } = await import("./geofs-identity");
+    expect(geoIdSchema.parse({ geofsId: "1621637" })).toEqual({ geofsId: "1621637" });
+  });
+});

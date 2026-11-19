@@ -4,6 +4,7 @@ export const geoIdentitySchema = z.object({
   geofsId: z.string().trim().regex(/^[1-9][0-9]{0,11}$/, "Enter a valid GeoFS ID"),
   callsign: z.string().trim().min(1).max(24).transform((s) => s.toUpperCase()),
 });
+export const geoIdSchema = geoIdentitySchema.pick({ geofsId: true });
 export const radarTokenSchema = z.string().regex(/^[a-f0-9]{48}$/);
 
 // Reads ONLY public identity fields, never email, cookies or GeoFS session data.

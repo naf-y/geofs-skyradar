@@ -36,6 +36,13 @@
       "when": 1794981890321,
       "tag": "0004_private_geofs_radar_access",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795097596274,
+      "tag": "0005_flight_watchers",
+      "breakpoints": true
     }
   ]
 }
