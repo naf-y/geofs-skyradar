@@ -61,6 +61,7 @@ export type Database = {
       }
       flight_positions: {
         Row: {
+          altitude: number | null
           id: string
           lat: number
           lon: number
@@ -68,6 +69,7 @@ export type Database = {
           recorded_at: string
         }
         Insert: {
+          altitude?: number | null
           id?: string
           lat: number
           lon: number
@@ -75,6 +77,7 @@ export type Database = {
           recorded_at?: string
         }
         Update: {
+          altitude?: number | null
           id?: string
           lat?: number
           lon?: number
@@ -114,6 +117,8 @@ export type Database = {
           lat: number
           lon: number
           pilot_id: string
+          pitch: number
+          roll: number
           speed: number
           squawk: string
           updated_at: string
@@ -130,6 +135,8 @@ export type Database = {
           lat: number
           lon: number
           pilot_id: string
+          pitch?: number
+          roll?: number
           speed?: number
           squawk?: string
           updated_at?: string
@@ -146,6 +153,8 @@ export type Database = {
           lat?: number
           lon?: number
           pilot_id?: string
+          pitch?: number
+          roll?: number
           speed?: number
           squawk?: string
           updated_at?: string

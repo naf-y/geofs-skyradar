@@ -1,4 +1,9 @@
 # Roadmap
+- [ ] Repair supplied aircraft model and synchronize heading, climb and bank
+- [ ] Add location/destination maps and departure–arrival flight plan to 3D view
+- [ ] Store altitude and color flight trails with the requested seven altitude bands
+- [ ] Create and inspect two new SkyRadar logo concepts; use matching favicon
+- [ ] Verify live reporting, aircraft rendering and maps
 - [x] Live map with all ICAO airports, departures/arrivals
 - [x] GeoFS add-on (callsign, departure/arrival ICAO, squawk 4 / owner 8 digits)
 - [x] Emergency squawks 7500/7600/7700 with ⚠

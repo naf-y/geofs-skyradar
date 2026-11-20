@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/public/report")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
-        let b: Partial<Record<"token" | "callsign" | "lat" | "lon" | "squawk" | "leaving" | "aircraft" | "altitude" | "heading" | "speed" | "departure" | "arrival" | "acars" | "acarsDelete", unknown>>;
+        let b: Partial<Record<"token" | "callsign" | "lat" | "lon" | "squawk" | "leaving" | "aircraft" | "altitude" | "heading" | "pitch" | "roll" | "speed" | "departure" | "arrival" | "acars" | "acarsDelete", unknown>>;
         try {
           b = await request.json();
         } catch {
@@ -70,6 +70,8 @@ export const Route = createFileRoute("/api/public/report")({
           lon,
           altitude: num(b.altitude, -2000, 200000) ?? 0,
           heading: num(b.heading, -720, 720) ?? 0,
+          pitch: num(b.pitch, -180, 180) ?? 0,
+          roll: num(b.roll, -180, 180) ?? 0,
           speed: num(b.speed, 0, 5000) ?? 0,
           squawk: squawk || "0000",
           departure: normalizeIcao(b.departure),
@@ -81,7 +83,7 @@ export const Route = createFileRoute("/api/public/report")({
           console.error(error);
           return json({ error: "Could not save position" }, 500);
         }
-        const { error: trailError } = await supabaseAdmin.from("flight_positions").insert({ pilot_id: pilotId, lat, lon });
+        const { error: trailError } = await supabaseAdmin.from("flight_positions").insert({ pilot_id: pilotId, lat, lon, altitude: num(b.altitude, -2000, 200000) });
         if (trailError) return json({ error: "Position saved, but flight trail could not be saved" }, 500);
         await supabaseAdmin.from("flight_positions").delete().eq("pilot_id", pilotId).lt("recorded_at", new Date(Date.now() - 12 * 3600000).toISOString());
         const acars = str(b.acars, 200);

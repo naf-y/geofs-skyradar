@@ -6,6 +6,7 @@ import { AlertTriangle, Crosshair, Eye, Radio, PlaneLanding, PlaneTakeoff, Searc
 import { emergencyLabel } from "@/lib/flight-rules";
 import { loadAirports, useAcars, useLiveFlights, useFlightTrail, useTags, useWatchers, type Airport, type Flight, type Tag } from "@/lib/use-live-data";
 import { Button } from "@/components/ui/button";
+import { coloredSegments } from "@/lib/trail-colors";
 
 const AircraftView = lazy(() => import("./AircraftView"));
 
@@ -126,16 +127,10 @@ export default function RadarApp() {
     const layers = L.layerGroup().addTo(m);
     const style = getComputedStyle(document.documentElement);
     const color = style.getPropertyValue("--primary").trim();
-    // Split at the date line: do not draw a false line across the whole world.
-    const segments: [number, number][][] = [[]];
-    for (const p of trail) {
-      const current = segments[segments.length - 1];
-      const previous = current?.[current.length - 1];
-      if (previous && Math.abs(previous[1] - p.lon) > 180) segments.push([]);
-      segments[segments.length - 1]?.push([p.lat, p.lon]);
-    }
-    for (const points of segments) if (points.length > 1) L.polyline(points, { color, weight: 3, opacity: 0.85 }).addTo(layers);
+    for (const segment of coloredSegments(trail)) L.polyline(segment.points, { color: style.getPropertyValue(segment.token).trim(), weight: 3, opacity: 0.95 }).addTo(layers);
+    const departure = airports.find((a) => a[0] === flight.departure);
     const arrival = airports.find((a) => a[0] === flight.arrival);
+    if (departure && arrival && Math.abs(departure[3] - arrival[3]) < 180) L.polyline([[departure[2], departure[3]], [arrival[2], arrival[3]]], { color, weight: 1.5, opacity: 0.35, dashArray: "4 8" }).bindTooltip(`Flight plan · ${departure[0]} → ${arrival[0]} · direct`).addTo(layers);
     if (arrival && Math.abs(flight.lon - arrival[3]) < 180) L.polyline([[flight.lat, flight.lon], [arrival[2], arrival[3]]], { color, weight: 1.5, opacity: 0.6, dashArray: "6 8" }).addTo(layers);
     return () => { layers.remove(); };
   }, [flight, trail, airports]);
@@ -245,6 +240,7 @@ export default function RadarApp() {
               <span className="text-muted-foreground">→</span>
               <AirportCode code={flight.arrival} airports={airports} onPick={goAirport} />
             </div>
+            <div className="mt-1 text-xs text-muted-foreground">Flight plan · {flight.departure || "Not set"} → {flight.arrival || "Not set"} · direct</div>
             {emergencyLabel(flight.squawk) && (
               <div className="mt-2 rounded-md bg-emergency/20 p-2 text-center text-sm font-bold text-emergency">SQUAWK {flight.squawk} · {emergencyLabel(flight.squawk)}</div>
             )}
@@ -295,7 +291,7 @@ export default function RadarApp() {
         </aside>
       )}
 
-      {view3d && flight && <Suspense fallback={<div className="absolute inset-0 z-[700] flex items-center justify-center bg-background text-primary">Loading aircraft…</div>}><AircraftView flight={flight} onClose={() => setView3d(false)} /></Suspense>}
+      {view3d && flight && <Suspense fallback={<div className="absolute inset-0 z-[700] flex items-center justify-center bg-background text-primary">Loading aircraft…</div>}><AircraftView flight={flight} airports={airports} trail={trail} onClose={() => setView3d(false)} /></Suspense>}
     </div>
   );
 }

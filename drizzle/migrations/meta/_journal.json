@@ -43,6 +43,13 @@
       "when": 1795097596274,
       "tag": "0005_flight_watchers",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795155779514,
+      "tag": "0006_flight_altitude_attitude",
+      "breakpoints": true
     }
   ]
 }
