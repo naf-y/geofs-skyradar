@@ -2,7 +2,7 @@ import { Component, Suspense, useMemo, useRef, useState, type ReactNode } from "
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls, useGLTF } from "@react-three/drei";
 import { Euler, Group, Quaternion } from "three";
-import aircraft from "@/assets/boeing-737-repaired.glb.asset.json";
+import aircraft from "@/assets/boeing-737-assembled.glb.asset.json";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import type { Airport, Flight, Position } from "@/lib/use-live-data";
@@ -28,9 +28,9 @@ function Model({ flight, ready }: { flight: Flight; ready: () => void }) {
 }
 
 class AircraftBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+  override state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? <div role="alert" className="absolute inset-0 flex items-center justify-center text-muted-foreground">3D aircraft could not load. Your flight maps are still live.</div> : this.props.children; }
+  override render() { return this.state.failed ? <div role="alert" className="absolute inset-0 flex items-center justify-center text-muted-foreground">3D aircraft could not load. Your flight maps are still live.</div> : this.props.children; }
 }
 
 export default function AircraftView({ flight, airports, trail, onClose }: { flight: Flight; airports: Airport[]; trail: Position[]; onClose: () => void }) {
