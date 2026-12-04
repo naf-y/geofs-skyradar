@@ -22,6 +22,7 @@ export type Database = {
           message: string
           pilot_id: string
         }
+        ComputedFields: never
         Insert: {
           callsign: string
           created_at?: string
@@ -45,6 +46,7 @@ export type Database = {
           created_at: string
           label: string | null
         }
+        ComputedFields: never
         Insert: {
           callsign: string
           color?: string
@@ -68,6 +70,7 @@ export type Database = {
           pilot_id: string
           recorded_at: string
         }
+        ComputedFields: never
         Insert: {
           altitude?: number | null
           id?: string
@@ -92,6 +95,7 @@ export type Database = {
           seen_at: string
           viewer_id: string
         }
+        ComputedFields: never
         Insert: {
           pilot_id: string
           seen_at?: string
@@ -123,6 +127,7 @@ export type Database = {
           squawk: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aircraft?: string | null
           altitude?: number
@@ -167,6 +172,7 @@ export type Database = {
           token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           token: string
@@ -187,6 +193,7 @@ export type Database = {
           pilot_id: string
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           callsign: string
           created_at?: string
@@ -210,6 +217,7 @@ export type Database = {
           pilot_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           callsign: string
           geofs_id: string
