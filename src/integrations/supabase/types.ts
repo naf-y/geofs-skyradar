@@ -61,6 +61,46 @@ export type Database = {
         }
         Relationships: []
       }
+      flight_history: {
+        Row: {
+          aircraft: string | null
+          arrival: string | null
+          callsign: string
+          departure: string | null
+          distance_nm: number
+          ended_at: string
+          id: string
+          max_altitude: number
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aircraft?: string | null
+          arrival?: string | null
+          callsign: string
+          departure?: string | null
+          distance_nm?: number
+          ended_at?: string
+          id?: string
+          max_altitude?: number
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          aircraft?: string | null
+          arrival?: string | null
+          callsign?: string
+          departure?: string | null
+          distance_nm?: number
+          ended_at?: string
+          id?: string
+          max_altitude?: number
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       flight_positions: {
         Row: {
           altitude: number | null
@@ -123,6 +163,7 @@ export type Database = {
           pilot_id: string
           pitch: number
           roll: number
+          route: Json | null
           speed: number
           squawk: string
           updated_at: string
@@ -142,6 +183,7 @@ export type Database = {
           pilot_id: string
           pitch?: number
           roll?: number
+          route?: Json | null
           speed?: number
           squawk?: string
           updated_at?: string
@@ -160,9 +202,35 @@ export type Database = {
           pilot_id?: string
           pitch?: number
           roll?: number
+          route?: Json | null
           speed?: number
           squawk?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      pilot_profiles: {
+        Row: {
+          callsign: string | null
+          display_name: string | null
+          geofs_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          callsign?: string | null
+          display_name?: string | null
+          geofs_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          callsign?: string | null
+          display_name?: string | null
+          geofs_id?: string | null
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }

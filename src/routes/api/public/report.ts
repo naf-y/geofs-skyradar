@@ -16,12 +16,40 @@ const num = (v: unknown, min: number, max: number) =>
 const str = (v: unknown, max: number) =>
   typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
 
+function parseRoute(v: unknown) {
+  if (!Array.isArray(v)) return null;
+  const out = v.slice(0, 60).flatMap((w) => {
+    if (!w || typeof w !== "object") return [];
+    const r = w as Record<string, unknown>;
+    const lat = num(r["lat"], -90, 90), lon = num(r["lon"], -180, 180);
+    return lat === null || lon === null ? [] : [{ id: str(r["id"], 12) ?? "", lat, lon }];
+  });
+  return out.length ? out : null;
+}
+
+function nm(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 3440.065 * 2 * Math.asin(Math.sqrt(h));
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function saveHistory(db: any, userId: string, pilotId: string) {
+  const { data: f } = await db.from("flights").select("callsign,aircraft,departure,arrival").eq("pilot_id", pilotId).maybeSingle();
+  if (!f) return;
+  const { data: pos } = await db.from("flight_positions").select("lat,lon,altitude,recorded_at").eq("pilot_id", pilotId).order("recorded_at").limit(20000);
+  const list = (pos ?? []) as { lat: number; lon: number; altitude: number | null; recorded_at: string }[];
+  let dist = 0, maxAlt = 0;
+  list.forEach((p, i) => { const prev = list[i - 1]; if (prev) dist += nm(prev, p); maxAlt = Math.max(maxAlt, p.altitude ?? 0); });
+  await db.from("flight_history").insert({ user_id: userId, callsign: f.callsign, aircraft: f.aircraft, departure: f.departure, arrival: f.arrival, distance_nm: Math.round(dist), max_altitude: Math.round(maxAlt), started_at: list[0]?.recorded_at ?? new Date().toISOString() });
+}
+
 export const Route = createFileRoute("/api/public/report")({
   server: {
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
-        let b: Partial<Record<"token" | "callsign" | "lat" | "lon" | "squawk" | "leaving" | "aircraft" | "altitude" | "heading" | "pitch" | "roll" | "speed" | "departure" | "arrival" | "acars" | "acarsDelete", unknown>>;
+        let b: Partial<Record<"token" | "callsign" | "lat" | "lon" | "squawk" | "leaving" | "aircraft" | "altitude" | "heading" | "pitch" | "roll" | "speed" | "departure" | "arrival" | "acars" | "acarsDelete" | "route", unknown>>;
         try {
           b = await request.json();
         } catch {
@@ -33,9 +61,10 @@ export const Route = createFileRoute("/api/public/report")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: tok } = await supabaseAdmin.from("pilot_tokens").select("user_id").eq("token", token).maybeSingle();
         const { data: geoPilot } = tok ? { data: null } : await supabaseAdmin.from("radar_access").select("pilot_id,geofs_id,callsign").eq("token_hash", await tokenHash(token)).maybeSingle();
-        if (!tok && !geoPilot) return json({ error: "Add-on code expired. Copy a fresh one from the website" }, 401);
+        if (!tok) return json({ error: geoPilot ? "GeoFS-ID codes are retired. Sign in with email on the website and copy your new add-on code" : "Add-on code expired. Copy a fresh one from the website" }, 401);
         const pilotId = tok?.user_id ?? geoPilot?.pilot_id;
-        const callsign = str(b.callsign, 24)?.toUpperCase() ?? geoPilot?.callsign ?? null;
+        const { data: profile } = tok ? await supabaseAdmin.from("pilot_profiles").select("callsign,geofs_id").eq("user_id", tok.user_id).maybeSingle() : { data: null };
+        const callsign = str(b.callsign, 24)?.toUpperCase() ?? geoPilot?.callsign ?? profile?.callsign ?? null;
         const lat = num(b.lat, -90, 90);
         const lon = num(b.lon, -180, 180);
         if (!pilotId || !callsign || lat === null || lon === null)
@@ -47,6 +76,7 @@ export const Route = createFileRoute("/api/public/report")({
           return json({ error: isOwner ? "Squawk must be 0-8 digits" : "Squawk must be 0-4 digits" }, 400);
 
         if (b.leaving === true) {
+          if (tok) await saveHistory(supabaseAdmin, tok.user_id, pilotId);
           await supabaseAdmin.from("flights").delete().eq("pilot_id", pilotId);
           await supabaseAdmin.from("flight_positions").delete().eq("pilot_id", pilotId);
           await supabaseAdmin.from("acars_messages").delete().eq("pilot_id", pilotId);
@@ -54,7 +84,7 @@ export const Route = createFileRoute("/api/public/report")({
         }
         const { data: previous } = await supabaseAdmin.from("flights").select("updated_at").eq("pilot_id", pilotId).maybeSingle();
         if (!previous || Date.now() - new Date(previous.updated_at).getTime() > 60000) {
-          await supabaseAdmin.from("flight_positions").delete().eq("pilot_id", pilotId);
+          // Trail is kept until the pilot presses STOP; only old ACARS is cleared.
           await supabaseAdmin.from("acars_messages").delete().eq("pilot_id", pilotId);
         }
         if (geoPilot && callsign !== geoPilot.callsign) {
@@ -63,7 +93,8 @@ export const Route = createFileRoute("/api/public/report")({
         }
         const { error } = await supabaseAdmin.from("flights").upsert({
           pilot_id: pilotId,
-          geofs_id: geoPilot?.geofs_id ?? null,
+          geofs_id: geoPilot?.geofs_id ?? profile?.geofs_id ?? null,
+          route: parseRoute(b.route),
           callsign,
           aircraft: str(b.aircraft, 60),
           lat,

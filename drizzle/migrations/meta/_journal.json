@@ -50,6 +50,13 @@
       "when": 1795155779514,
       "tag": "0006_flight_altitude_attitude",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796369810131,
+      "tag": "0007_routes_history_profiles",
+      "breakpoints": true
     }
   ]
 }

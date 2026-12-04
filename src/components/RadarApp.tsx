@@ -7,6 +7,10 @@ import { emergencyLabel } from "@/lib/flight-rules";
 import { loadAirports, useAcars, useLiveFlights, useFlightTrail, useTags, useWatchers, type Airport, type Flight, type Tag } from "@/lib/use-live-data";
 import { Button } from "@/components/ui/button";
 import { coloredSegments } from "@/lib/trail-colors";
+import { etaMinutes, remainingNm } from "@/lib/route-math";
+
+export type Waypoint = { id: string; lat: number; lon: number };
+export const routeOf = (f: Flight): Waypoint[] => (Array.isArray(f.route) ? (f.route as unknown as Waypoint[]) : []);
 
 const AircraftView = lazy(() => import("./AircraftView"));
 
@@ -32,7 +36,7 @@ function planeIcon(f: Flight, tags: Record<string, Tag>, selected: boolean) {
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     html: `<div class="${cls}" style="color:${color};position:relative">
-      <svg width="${size}" height="${size}" viewBox="0 0 24 24" style="transform:rotate(${f.heading}deg);${selected ? "filter:drop-shadow(0 0 6px currentColor)" : ""}"><path fill="currentColor" stroke="#000" stroke-width="0.6" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+      <svg width="${size}" height="${size}" viewBox="0 0 24 24" style="transform:rotate(${f.heading}deg);${selected ? "filter:drop-shadow(0 0 6px currentColor)" : ""}"><path fill="currentColor" stroke="#000" stroke-width="0.5" stroke-linejoin="round" d="M12 1.2c.8 0 1.3.9 1.3 2.2v5.4l8.7 5.2c.3.2.5.5.5.9v1.3l-9.2-2.6v5.3l2.4 1.8v1.3L12 21.1 8.3 22.2v-1.3l2.4-1.8v-5.3L1.5 16.4v-1.3c0-.4.2-.7.5-.9l8.7-5.2V3.4c0-1.3.5-2.2 1.3-2.2z"/></svg>
       <div class="plane-label" style="position:absolute;left:${size + 2}px;top:2px;color:${labelColor}">${emerg ? "⚠ " : ""}${escapeHtml(f.callsign)}${tags[f.callsign]?.label ? ` · ${escapeHtml(tags[f.callsign]?.label ?? "")}` : ""}</div>
     </div>`,
   });
@@ -130,7 +134,11 @@ export default function RadarApp() {
     for (const segment of coloredSegments(trail)) L.polyline(segment.points, { color: style.getPropertyValue(segment.token).trim(), weight: 3, opacity: 0.95 }).addTo(layers);
     const departure = airports.find((a) => a[0] === flight.departure);
     const arrival = airports.find((a) => a[0] === flight.arrival);
-    if (departure && arrival && Math.abs(departure[3] - arrival[3]) < 180) L.polyline([[departure[2], departure[3]], [arrival[2], arrival[3]]], { color, weight: 1.5, opacity: 0.35, dashArray: "4 8" }).bindTooltip(`Flight plan · ${departure[0]} → ${arrival[0]} · direct`).addTo(layers);
+    const plan = routeOf(flight);
+    if (plan.length > 0) {
+      L.polyline(plan.map((w) => [w.lat, w.lon] as [number, number]), { color, weight: 2, opacity: 0.8, dashArray: "2 6" }).bindTooltip(`GeoFS flight plan · ${plan.map((w) => w.id).filter(Boolean).join(" ")}`).addTo(layers);
+      for (const w of plan) L.circleMarker([w.lat, w.lon], { radius: 3, color, weight: 1, fillOpacity: 1 }).bindTooltip(w.id || "Waypoint").addTo(layers);
+    } else if (departure && arrival && Math.abs(departure[3] - arrival[3]) < 180) L.polyline([[departure[2], departure[3]], [arrival[2], arrival[3]]], { color, weight: 1.5, opacity: 0.35, dashArray: "4 8" }).bindTooltip(`Flight plan · ${departure[0]} → ${arrival[0]} · direct`).addTo(layers);
     if (arrival && Math.abs(flight.lon - arrival[3]) < 180) L.polyline([[flight.lat, flight.lon], [arrival[2], arrival[3]]], { color, weight: 1.5, opacity: 0.6, dashArray: "6 8" }).addTo(layers);
     return () => { layers.remove(); };
   }, [flight, trail, airports]);
@@ -240,7 +248,19 @@ export default function RadarApp() {
               <span className="text-muted-foreground">→</span>
               <AirportCode code={flight.arrival} airports={airports} onPick={goAirport} />
             </div>
-            <div className="mt-1 text-xs text-muted-foreground">Flight plan · {flight.departure || "Not set"} → {flight.arrival || "Not set"} · direct</div>
+            {(() => {
+              const plan = routeOf(flight);
+              const arr = airports.find((a) => a[0] === flight.arrival);
+              const left = remainingNm(flight, plan, arr ? { lat: arr[2], lon: arr[3] } : null);
+              const eta = etaMinutes(left, flight.speed);
+              return <>
+                <div className="mt-1 text-xs text-muted-foreground">Flight plan · {plan.length ? plan.map((w) => w.id || "WPT").join(" › ") : `${flight.departure || "Not set"} → ${flight.arrival || "Not set"} · direct`}</div>
+                <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                  <Stat label="Distance left" value={left === null ? "—" : `${Math.round(left).toLocaleString()} nm`} />
+                  <Stat label="Time left" value={eta === null ? "—" : eta >= 60 ? `${Math.floor(eta / 60)}h ${eta % 60}m` : `${eta} min`} />
+                </div>
+              </>;
+            })()}
             {emergencyLabel(flight.squawk) && (
               <div className="mt-2 rounded-md bg-emergency/20 p-2 text-center text-sm font-bold text-emergency">SQUAWK {flight.squawk} · {emergencyLabel(flight.squawk)}</div>
             )}
