@@ -27,3 +27,6 @@ export function etaMinutes(remaining: number | null, speedKt: number): number | 
   if (remaining === null || speedKt < 50) return null;
   return Math.round((remaining / speedKt) * 60);
 }
+
+export type Waypoint = { id: string; lat: number; lon: number };
+export const routeOf = (f: { route: unknown }): Waypoint[] => (Array.isArray(f.route) ? (f.route as Waypoint[]) : []);

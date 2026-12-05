@@ -23,3 +23,9 @@
 - [x] GeoFS ID-only sign-in
 - [x] #1 Tracked Live in GeoFS; leaderboard needs 2+ watchers
 - [x] Stronger GeoFS typing protection; no repeating world map
+- [x] Procedural 3D 737 + free 3D tilted map
+- [x] Distance left + time left (math, no AI)
+- [x] Email sign-in back for add-on; GeoFS-ID codes retired
+- [x] Trail kept until STOP; recent flight history; account customization
+- [x] FR24-style aircraft symbol; GeoFS flight plan on radar
+- [x] Finish up and bug check

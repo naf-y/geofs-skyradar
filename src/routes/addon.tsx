@@ -2,71 +2,85 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { buildAddonScript } from "@/lib/addon-script";
-import { createGeoAccess, restoreGeoAccess } from "@/lib/geofs-access.functions";
-import { geoIdSchema } from "@/lib/geofs-identity";
+import { getPilotAccess } from "@/lib/pilot.functions";
+import { useAuth } from "@/lib/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/addon")({
   head: () => ({ meta: [
     { title: "Connect GeoFS — SkyRadar" },
-    { name: "description", content: "Connect your public GeoFS ID to SkyRadar without email and share your live flight." },
+    { name: "description", content: "Sign in to SkyRadar, get your personal GeoFS add-on and see your recent flights." },
     { property: "og:title", content: "Connect GeoFS — SkyRadar" },
-    { property: "og:description", content: "Connect your GeoFS pilot identity and get your personal radar add-on." },
+    { property: "og:description", content: "Get your personal SkyRadar add-on for GeoFS and manage your pilot account." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }), component: AddonPage,
 });
 
+type History = { id: string; callsign: string; departure: string | null; arrival: string | null; distance_nm: number; max_altitude: number; ended_at: string };
+
 function AddonPage() {
-  const create = useServerFn(createGeoAccess);
-  const restore = useServerFn(restoreGeoAccess);
-  const [geofsId, setId] = useState("");
-  const [callsign, setCallsign] = useState("");
-  const [step, setStep] = useState<"identity" | "confirm" | "code">("identity");
+  const { user, ready } = useAuth();
+  const access = useServerFn(getPilotAccess);
   const [token, setToken] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [profile, setProfile] = useState({ display_name: "", callsign: "", geofs_id: "" });
+  const [saved, setSaved] = useState("");
+  const [history, setHistory] = useState<History[]>([]);
+
   useEffect(() => {
-    const saved = localStorage.getItem("skyradar_access");
-    if (!saved) return;
-    restore({ data: { token: saved } }).then((p) => { setToken(saved); setId(p.geofsId); setCallsign(p.callsign); setStep("code"); }).catch(() => localStorage.removeItem("skyradar_access"));
-  }, [restore]);
-  const copy = async (text: string, name: string) => {
-    try { await navigator.clipboard.writeText(text); setCopied(name); } catch { setError("Copy the code directly from the box below."); }
+    if (!user) return;
+    access().then((r) => setToken(r.token)).catch(() => setError("Could not load your add-on code."));
+    supabase.from("pilot_profiles").select("display_name,callsign,geofs_id").eq("user_id", user.id).maybeSingle().then(({ data }) => {
+      if (data) setProfile({ display_name: data.display_name ?? "", callsign: data.callsign ?? "", geofs_id: data.geofs_id ?? "" });
+    });
+    supabase.from("flight_history").select("id,callsign,departure,arrival,distance_nm,max_altitude,ended_at").order("ended_at", { ascending: false }).limit(20).then(({ data }) => setHistory(data ?? []));
+  }, [user, access]);
+
+  const saveProfile = async (e: React.FormEvent) => {
+    e.preventDefault(); setSaved("");
+    if (!user) return;
+    const geofs = profile.geofs_id.trim();
+    if (geofs && !/^[1-9]\d{0,11}$/.test(geofs)) return setSaved("GeoFS ID must be numbers only.");
+    const { error } = await supabase.from("pilot_profiles").upsert({ user_id: user.id, display_name: profile.display_name.trim().slice(0, 40) || null, callsign: profile.callsign.trim().toUpperCase().slice(0, 24) || null, geofs_id: geofs || null, updated_at: new Date().toISOString() });
+    setSaved(error ? "Could not save." : "Saved.");
   };
-  const next = () => {
-    setError("");
-    try {
-      const p = geoIdSchema.parse({ geofsId });
-      setId(p.geofsId); setStep("confirm");
-    } catch { setError("Enter your numeric GeoFS ID."); }
-  };
-  const confirm = async () => {
-    setBusy(true); setError("");
-    try { const p = await create({ data: { geofsId, confirmed: true } }); setToken(p.token); setCallsign(p.callsign); localStorage.setItem("skyradar_access", p.token); setStep("code"); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not connect."); }
-    finally { setBusy(false); }
-  };
-  const script = token ? buildAddonScript("https://test353434231.lovable.app/api/public/report", token, { geofsId }) : "";
+  const removeFlight = async (id: string) => { await supabase.from("flight_history").delete().eq("id", id); setHistory((h) => h.filter((x) => x.id !== id)); };
+
+  const script = token ? buildAddonScript("https://test353434231.lovable.app/api/public/report", token) : "";
   const input = "w-full rounded-md border border-input bg-muted px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring";
   return <main className="min-h-screen bg-background px-4 py-10 text-foreground"><div className="mx-auto max-w-3xl">
     <Link to="/" className="text-sm text-primary">← Back to radar</Link>
-    <div className="mt-6 flex items-center gap-3"><h1 className="text-3xl font-bold">Connect GeoFS</h1></div>
-    {step === "identity" && <section className="mt-8 space-y-4">
-      <h2 className="text-xl font-semibold">1 · Your GeoFS ID</h2>
-      <label className="block space-y-1 text-sm"><span>GeoFS ID</span><input aria-label="GeoFS ID" inputMode="numeric" maxLength={12} value={geofsId} onChange={(e) => setId(e.target.value)} className={input} /></label>
-      <p className="text-sm text-muted-foreground">Only your GeoFS ID is needed. You set your callsign in the GeoFS panel.</p>
-      <Button onClick={next}>Continue</Button>
+    <h1 className="mt-6 text-3xl font-bold">Connect GeoFS</h1>
+    {ready && !user && <section className="mt-8 space-y-3">
+      <p className="text-sm text-muted-foreground">Sign in with your email and password to get your personal add-on. This keeps others from flying under your name.</p>
+      <Link to="/auth" search={{ next: "/addon" }} className="inline-block rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Sign in / Sign up</Link>
     </section>}
-    {step === "confirm" && <section className="mt-8 space-y-4"><h2 className="text-2xl font-bold">2 · Are you GeoFS ID {geofsId}?</h2>
-      <p className="text-sm text-muted-foreground">Your ID and callsign will be public, including when offline. No email is requested. This is a self-reported identity, not a verified GeoFS account.</p>
-      <div className="flex gap-3"><Button disabled={busy} onClick={confirm}>{busy ? "Connecting…" : "Yes, that’s me"}</Button><Button variant="outline" onClick={() => setStep("identity")}>Go back</Button></div></section>}
-    {step === "code" && <section className="mt-8 space-y-4"><h2 className="text-xl font-semibold">GeoFS {geofsId}</h2>
-      <p className="text-sm text-muted-foreground">Keep this personal code private. Paste it into the GeoFS console after spawning, then press START. Use UPDATE to change your callsign, airports or squawk while staying live.</p>
-      <Button onClick={() => copy(script, "addon")}>{copied === "addon" ? "Copied" : "Copy add-on code"}</Button>
-      <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs">{script}</pre>
-      <Button variant="outline" onClick={() => { localStorage.removeItem("skyradar_access"); setToken(""); setStep("identity"); }}>Use another GeoFS ID</Button>
-    </section>}
+    {user && <>
+      <section className="mt-8 space-y-4">
+        <h2 className="text-xl font-semibold">Your add-on</h2>
+        <p className="text-sm text-muted-foreground">Keep this code private. Paste it into the GeoFS console after spawning, then press START. Your trail stays on the radar after landing until you press STOP.</p>
+        <Button disabled={!script} onClick={async () => { try { await navigator.clipboard.writeText(script); setCopied(true); } catch { setError("Copy the code from the box below."); } }}>{copied ? "Copied" : "Copy add-on code"}</Button>
+        {script && <pre className="max-h-48 overflow-auto rounded-md bg-muted p-3 font-mono text-xs">{script}</pre>}
+      </section>
+      <form onSubmit={saveProfile} className="mt-10 space-y-3">
+        <h2 className="text-xl font-semibold">Your account</h2>
+        <label className="block text-sm">Display name<input value={profile.display_name} maxLength={40} onChange={(e) => setProfile({ ...profile, display_name: e.target.value })} className={input} /></label>
+        <label className="block text-sm">Default callsign<input value={profile.callsign} maxLength={24} onChange={(e) => setProfile({ ...profile, callsign: e.target.value.toUpperCase() })} className={input + " font-mono"} /></label>
+        <label className="block text-sm">GeoFS ID (shown on your flight)<input inputMode="numeric" value={profile.geofs_id} maxLength={12} onChange={(e) => setProfile({ ...profile, geofs_id: e.target.value })} className={input} /></label>
+        <div className="flex items-center gap-3"><Button type="submit">Save</Button><span className="text-sm text-muted-foreground">{saved}</span><Button type="button" variant="outline" className="ml-auto" onClick={() => supabase.auth.signOut()}>Sign out</Button></div>
+      </form>
+      <section className="mt-10">
+        <h2 className="text-xl font-semibold">Recent flights</h2>
+        {history.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Flights appear here after you press STOP in GeoFS.</p> : history.map((h) => (
+          <div key={h.id} className="flex items-center justify-between border-b border-border py-2 font-mono text-sm">
+            <span><b className="text-primary">{h.callsign}</b> {h.departure || "----"} → {h.arrival || "----"}</span>
+            <span className="text-xs text-muted-foreground">{h.distance_nm} nm · FL{Math.round(h.max_altitude / 100)} · {new Date(h.ended_at).toLocaleDateString()} <button onClick={() => removeFlight(h.id)} className="ml-2 text-destructive">✕</button></span>
+          </div>
+        ))}
+      </section>
+    </>}
     {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
   </div></main>;
 }

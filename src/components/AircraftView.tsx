@@ -7,7 +7,7 @@ import { X } from "lucide-react";
 import type { Airport, Flight, Position } from "@/lib/use-live-data";
 import FlightMap from "./FlightMap";
 import Map3D from "./Map3D";
-import { routeOf } from "./RadarApp";
+import { routeOf } from "@/lib/route-math";
 
 const WHITE = "#e8edf3", BLUE = "#1d4ed8", GREY = "#64748b", GLASS = "#0f172a";
 
