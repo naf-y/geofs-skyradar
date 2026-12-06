@@ -6,9 +6,17 @@ export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => { setUser(s?.user ?? null); setReady(true); });
-    supabase.auth.getSession().then(({ data }) => { setUser(data.session?.user ?? null); setReady(true); });
-    return () => data.subscription.unsubscribe();
+    let active = true;
+    let version = 0;
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => {
+      version++;
+      if (active) { setUser(s?.user ?? null); setReady(true); }
+    });
+    const initialVersion = version;
+    supabase.auth.getUser().then(({ data }) => {
+      if (active && version === initialVersion) { setUser(data.user ?? null); setReady(true); }
+    }).catch(() => { if (active) setReady(true); });
+    return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
   return { user, ready };
 }

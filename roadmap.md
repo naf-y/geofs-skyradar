@@ -1,4 +1,9 @@
 # Roadmap
+- [ ] Redesign logo to match UI without radar-circle imagery; update favicon
+- [ ] Diagnose email/password sign-in and verify signed-in add-on access
+- [ ] Convert supplied 737 model correctly and render over integrated world map
+- [ ] Report and display GeoFS landing gear when model supports it
+- [ ] Verify requested changes and save them
 - [ ] Repair supplied aircraft model and synchronize heading, climb and bank
 - [ ] Add location/destination maps and departure–arrival flight plan to 3D view
 - [ ] Store altitude and color flight trails with the requested seven altitude bands

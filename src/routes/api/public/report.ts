@@ -49,7 +49,7 @@ export const Route = createFileRoute("/api/public/report")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
-        let b: Partial<Record<"token" | "callsign" | "lat" | "lon" | "squawk" | "leaving" | "aircraft" | "altitude" | "heading" | "pitch" | "roll" | "speed" | "departure" | "arrival" | "acars" | "acarsDelete" | "route", unknown>>;
+        let b: Partial<Record<"token" | "callsign" | "lat" | "lon" | "squawk" | "leaving" | "aircraft" | "altitude" | "heading" | "pitch" | "roll" | "gearPosition" | "speed" | "departure" | "arrival" | "acars" | "acarsDelete" | "route", unknown>>;
         try {
           b = await request.json();
         } catch {
@@ -103,6 +103,7 @@ export const Route = createFileRoute("/api/public/report")({
           heading: num(b.heading, -720, 720) ?? 0,
           pitch: num(b.pitch, -180, 180) ?? 0,
           roll: num(b.roll, -180, 180) ?? 0,
+          gear_position: num(b.gearPosition, 0, 1),
           speed: num(b.speed, 0, 5000) ?? 0,
           squawk: squawk || "0000",
           departure: normalizeIcao(b.departure),

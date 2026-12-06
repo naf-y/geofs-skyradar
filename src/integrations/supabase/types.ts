@@ -155,6 +155,7 @@ export type Database = {
           arrival: string | null
           callsign: string
           departure: string | null
+          gear_position: number | null
           geofs_id: string | null
           heading: number
           is_owner: boolean
@@ -175,6 +176,7 @@ export type Database = {
           arrival?: string | null
           callsign: string
           departure?: string | null
+          gear_position?: number | null
           geofs_id?: string | null
           heading?: number
           is_owner?: boolean
@@ -194,6 +196,7 @@ export type Database = {
           arrival?: string | null
           callsign?: string
           departure?: string | null
+          gear_position?: number | null
           geofs_id?: string | null
           heading?: number
           is_owner?: boolean

@@ -37,7 +37,9 @@ function send(extra,onDone){
   if(IDENTITY&&geofs.userRecord&&geofs.userRecord.id&&String(geofs.userRecord.id)!==IDENTITY.geofsId){$('msg').textContent='This code is for a different GeoFS ID';return;}
   var a=geofs.aircraft.instance;var lla=a.llaLocation;var v=geofs.animation.values||{};
   var htr=a.htr||[];
-  var body=Object.assign({callsign:cfg.cs,lat:lla[0],lon:lla[1],altitude:Math.round(lla[2]*3.28084),heading:Math.round(typeof v.heading360==='number'?v.heading360:htr[0]||0),pitch:typeof htr[1]==='number'?htr[1]:0,roll:typeof htr[2]==='number'?htr[2]:0,speed:Math.round(v.kias||0),squawk:cfg.sq,departure:cfg.dep,arrival:cfg.arr,aircraft:(a.aircraftRecord&&a.aircraftRecord.name)||'',route:readPlan(),token:TOKEN},extra||{});
+  var gp=typeof v.gearPosition==='number'?v.gearPosition:window.controls&&controls.gear&&controls.gear.position;
+  var gear=typeof gp==='number'&&isFinite(gp)?1-Math.max(0,Math.min(1,gp)):null;
+  var body=Object.assign({callsign:cfg.cs,lat:lla[0],lon:lla[1],altitude:Math.round(lla[2]*3.28084),heading:Math.round(typeof v.heading360==='number'?v.heading360:htr[0]||0),pitch:typeof htr[1]==='number'?htr[1]:0,roll:typeof htr[2]==='number'?htr[2]:0,gearPosition:gear,speed:Math.round(v.kias||0),squawk:cfg.sq,departure:cfg.dep,arrival:cfg.arr,aircraft:(a.aircraftRecord&&a.aircraftRecord.name)||'',route:readPlan(),token:TOKEN},extra||{});
   fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:!!(extra&&extra.leaving)}).then(function(r){return r.json();}).then(function(j){
    if(onDone)onDone(j);
    $('msg').textContent=j.error||(j.acars?'ACARS sent':j.acarsDeleted?'ACARS removed':extra&&extra.updated?'Updated':'Live on radar');

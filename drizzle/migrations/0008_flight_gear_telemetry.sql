@@ -1,0 +1,2 @@
+ALTER TABLE public.flights ADD COLUMN gear_position double precision CHECK (gear_position >= 0 AND gear_position <= 1);
+COMMENT ON COLUMN public.flights.gear_position IS 'GeoFS gear extension: 0 retracted, 1 extended; NULL when unknown.';

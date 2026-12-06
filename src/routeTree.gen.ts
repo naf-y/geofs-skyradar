@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AddonRouteImport } from './routes/addon'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as OwnerRouteImport } from './routes/owner'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ApiPublicReportRouteImport } from './routes/api/public/report'
 import { Route as ApiPublicWatchRouteImport } from './routes/api/public/watch'
 
@@ -36,6 +37,11 @@ const OwnerRoute = OwnerRouteImport.update({
   path: '/owner',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicReportRoute = ApiPublicReportRouteImport.update({
   id: '/api/public/report',
   path: '/api/public/report',
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/addon': typeof AddonRoute
   '/auth': typeof AuthRoute
   '/owner': typeof OwnerRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/api/public/report': typeof ApiPublicReportRoute
   '/api/public/watch': typeof ApiPublicWatchRoute
 }
@@ -60,6 +67,7 @@ export interface FileRoutesByTo {
   '/addon': typeof AddonRoute
   '/auth': typeof AuthRoute
   '/owner': typeof OwnerRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/api/public/report': typeof ApiPublicReportRoute
   '/api/public/watch': typeof ApiPublicWatchRoute
 }
@@ -69,6 +77,7 @@ export interface FileRoutesById {
   '/addon': typeof AddonRoute
   '/auth': typeof AuthRoute
   '/owner': typeof OwnerRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/api/public/report': typeof ApiPublicReportRoute
   '/api/public/watch': typeof ApiPublicWatchRoute
 }
@@ -79,6 +88,7 @@ export interface FileRouteTypes {
     | '/addon'
     | '/auth'
     | '/owner'
+    | '/reset-password'
     | '/api/public/report'
     | '/api/public/watch'
   fileRoutesByTo: FileRoutesByTo
@@ -87,6 +97,7 @@ export interface FileRouteTypes {
     | '/addon'
     | '/auth'
     | '/owner'
+    | '/reset-password'
     | '/api/public/report'
     | '/api/public/watch'
   id:
@@ -95,6 +106,7 @@ export interface FileRouteTypes {
     | '/addon'
     | '/auth'
     | '/owner'
+    | '/reset-password'
     | '/api/public/report'
     | '/api/public/watch'
   fileRoutesById: FileRoutesById
@@ -104,6 +116,7 @@ export interface RootRouteChildren {
   AddonRoute: typeof AddonRoute
   AuthRoute: typeof AuthRoute
   OwnerRoute: typeof OwnerRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicReportRoute: typeof ApiPublicReportRoute
   ApiPublicWatchRoute: typeof ApiPublicWatchRoute
 }
@@ -138,6 +151,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/report': {
       id: '/api/public/report'
       path: '/api/public/report'
@@ -160,6 +180,7 @@ const rootRouteChildren: RootRouteChildren = {
   AddonRoute: AddonRoute,
   AuthRoute: AuthRoute,
   OwnerRoute: OwnerRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicReportRoute: ApiPublicReportRoute,
   ApiPublicWatchRoute: ApiPublicWatchRoute,
 }

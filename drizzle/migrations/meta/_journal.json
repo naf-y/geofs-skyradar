@@ -57,6 +57,13 @@
       "when": 1796369810131,
       "tag": "0007_routes_history_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796550015856,
+      "tag": "0008_flight_gear_telemetry",
+      "breakpoints": true
     }
   ]
 }

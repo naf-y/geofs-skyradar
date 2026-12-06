@@ -6,7 +6,7 @@ import { AlertTriangle, Crosshair, Eye, Radio, PlaneLanding, PlaneTakeoff, Searc
 import { emergencyLabel } from "@/lib/flight-rules";
 import { loadAirports, useAcars, useLiveFlights, useFlightTrail, useTags, useWatchers, type Airport, type Flight, type Tag } from "@/lib/use-live-data";
 import { Button } from "@/components/ui/button";
-import logo from "@/assets/skyradar-logo-wide.png.asset.json";
+import logo from "@/assets/skyradar-navigation-logo.png.asset.json";
 import { coloredSegments } from "@/lib/trail-colors";
 import { etaMinutes, remainingNm, routeOf } from "@/lib/route-math";
 
@@ -165,7 +165,7 @@ export default function RadarApp() {
 
       <header className="absolute left-0 right-0 top-0 z-[500] flex items-center gap-3 border-b border-border bg-background/85 px-4 py-2 backdrop-blur">
         <div className="flex items-center gap-2 shrink-0 font-mono text-sm font-bold tracking-widest text-primary">
-          <img src={logo.url} alt="SkyRadar" className="h-8 w-24 object-cover" />
+          <img src={logo.url} alt="SkyRadar" className="h-7 w-28 object-contain" />
         </div>
         <span className="hidden font-mono text-xs text-muted-foreground sm:inline">{flights.length} live · {airports.length.toLocaleString()} airports</span>
         <div className="ml-auto flex shrink-0 gap-1.5 sm:gap-2">
