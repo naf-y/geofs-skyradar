@@ -34,3 +34,10 @@
 - [x] Trail kept until STOP; recent flight history; account customization
 - [x] FR24-style aircraft symbol; GeoFS flight plan on radar
 - [x] Finish up and bug check
+- [ ] Center camera on 737; fix reversed attitude sync
+- [ ] Member tags: one name covers all that member's callsigns; member flight history
+- [ ] Pilot aircraft photos shown on flights
+- [ ] Free flight-idea helper (no AI, no cost) with animation
+- [ ] Bug report box + owner list; owner account list with ban
+- [ ] Add-on URL → geofs-skyradar.lovable.app
+- [ ] Sign out everywhere / delete account

@@ -9,7 +9,7 @@ export default function AircraftView({ flight, airports, trail, onClose }: { fli
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const arrival = airports.find((a) => a[0] === flight.arrival);
-  const distance = remainingNm(flight, airports);
+  const distance = remainingNm(flight, routeOf(flight), arrival ? { lat: arrival[2], lon: arrival[3] } : null);
   const eta = etaMinutes(distance, flight.speed);
   return <div className="absolute inset-0 z-[700] flex flex-col bg-background" data-scene-ready={ready || undefined}>
     <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
