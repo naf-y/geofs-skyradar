@@ -64,6 +64,13 @@
       "when": 1796550015856,
       "tag": "0008_flight_gear_telemetry",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796640470056,
+      "tag": "0009_tighten_acars_and_pilot_directory_reads",
+      "breakpoints": true
     }
   ]
 }
