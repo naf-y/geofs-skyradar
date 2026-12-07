@@ -48,7 +48,7 @@ function AddonPage() {
   };
   const removeFlight = async (id: string) => { await supabase.from("flight_history").delete().eq("id", id); setHistory((h) => h.filter((x) => x.id !== id)); };
 
-  const script = token ? buildAddonScript("https://test353434231.lovable.app/api/public/report", token) : "";
+  const script = token ? buildAddonScript("https://geofs-skyradar.lovable.app/api/public/report", token) : "";
   const input = "w-full rounded-md border border-input bg-muted px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring";
   return <main className="min-h-screen bg-background px-4 py-10 text-foreground"><div className="mx-auto max-w-3xl">
     <Link to="/" className="text-sm text-primary">← Back to radar</Link>
