@@ -39,6 +39,31 @@ export type Database = {
         }
         Relationships: []
       }
+      aircraft_photos: {
+        Row: {
+          aircraft: string
+          content_type: string
+          storage_path: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aircraft: string
+          content_type: string
+          storage_path: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          aircraft?: string
+          content_type?: string
+          storage_path?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       callsign_tags: {
         Row: {
           callsign: string

@@ -14,12 +14,20 @@ export function useFlightTrail(pilotId: string | null) {
     if (!pilotId) return;
     let active = true;
     const load = async () => {
-      const { data } = await supabase.from("flight_positions").select("*").eq("pilot_id", pilotId).order("recorded_at", { ascending: false }).limit(6000);
+      const { data } = await supabase
+        .from("flight_positions")
+        .select("*")
+        .eq("pilot_id", pilotId)
+        .order("recorded_at", { ascending: false })
+        .limit(6000);
       if (active && data) setPositions(data.reverse());
     };
     load();
     const interval = setInterval(load, 4000);
-    return () => { active = false; clearInterval(interval); };
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, [pilotId]);
   return positions;
 }
@@ -27,7 +35,14 @@ export function useFlightTrail(pilotId: string | null) {
 export function usePilotDirectory() {
   const [pilots, setPilots] = useState<Database["public"]["Tables"]["radar_pilots"]["Row"][]>([]);
   useEffect(() => {
-    supabase.from("radar_pilots").select("*").order("updated_at", { ascending: false }).limit(1000).then(({ data }) => { if (data) setPilots(data); });
+    supabase
+      .from("radar_pilots")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(1000)
+      .then(({ data }) => {
+        if (data) setPilots(data);
+      });
   }, []);
   return pilots;
 }
@@ -40,7 +55,11 @@ export function useLiveFlights() {
     let active = true;
     const load = async () => {
       const since = new Date(Date.now() - STALE_MS).toISOString();
-      const { data } = await supabase.from("flights").select("*").gte("updated_at", since).limit(1000);
+      const { data } = await supabase
+        .from("flights")
+        .select("*")
+        .gte("updated_at", since)
+        .limit(1000);
       if (active && data) setRows(Object.fromEntries(data.map((f) => [f.pilot_id, f])));
     };
     load();
@@ -84,13 +103,25 @@ export function useTags() {
       supabase.removeChannel(channel);
     };
   }, []);
-  return { tags, reload: async () => {
-    const { data } = await supabase.from("callsign_tags").select("*");
-    if (data) setTags(Object.fromEntries(data.map((t) => [t.callsign, t])));
-  } };
+  return {
+    tags,
+    reload: async () => {
+      const { data } = await supabase.from("callsign_tags").select("*");
+      if (data) setTags(Object.fromEntries(data.map((t) => [t.callsign, t])));
+    },
+  };
 }
 
-export type Airport = [icao: string, name: string, lat: number, lon: number, size: 0 | 1 | 2, iata: string, city: string, country: string];
+export type Airport = [
+  icao: string,
+  name: string,
+  lat: number,
+  lon: number,
+  size: 0 | 1 | 2,
+  iata: string,
+  city: string,
+  country: string,
+];
 let airportCache: Promise<Airport[]> | null = null;
 export function loadAirports() {
   airportCache ??= fetch("/airports.json").then((r) => r.json());
@@ -101,17 +132,35 @@ export type Acars = Database["public"]["Tables"]["acars_messages"]["Row"];
 export function useAcars() {
   const [msgs, setMsgs] = useState<Acars[]>([]);
   useEffect(() => {
-    supabase.from("acars_messages").select("*").order("created_at", { ascending: false }).limit(50)
+    supabase
+      .from("acars_messages")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(50)
       .then(({ data }) => data && setMsgs(data));
     const channel = supabase
       .channel(`acars-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "acars_messages" }, (p) =>
-        setMsgs((prev) => [p.new as Acars, ...prev].slice(0, 50)))
+        setMsgs((prev) => [p.new as Acars, ...prev].slice(0, 50)),
+      )
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "acars_messages" }, (p) =>
-        setMsgs((prev) => prev.filter((m) => m.id !== (p.old as Acars).id)))
+        setMsgs((prev) => prev.filter((m) => m.id !== (p.old as Acars).id)),
+      )
       .subscribe();
-    const reload = setInterval(() => supabase.from("acars_messages").select("*").order("created_at", { ascending: false }).limit(50).then(({ data }) => data && setMsgs(data)), 20000);
-    return () => { clearInterval(reload); supabase.removeChannel(channel); };
+    const reload = setInterval(
+      () =>
+        supabase
+          .from("acars_messages")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(50)
+          .then(({ data }) => data && setMsgs(data)),
+      20000,
+    );
+    return () => {
+      clearInterval(reload);
+      supabase.removeChannel(channel);
+    };
   }, []);
   return msgs;
 }
@@ -121,19 +170,33 @@ export function useWatchers(watching: string | null) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [channel, setChannel] = useState<ReturnType<typeof supabase.channel> | null>(null);
   useEffect(() => {
-    const ch = supabase.channel("radar-watchers", { config: { presence: { key: crypto.randomUUID() } } });
+    const ch = supabase.channel("radar-watchers", {
+      config: { presence: { key: crypto.randomUUID() } },
+    });
     ch.on("presence", { event: "sync" }, () => {
       const c: Record<string, number> = {};
       for (const list of Object.values(ch.presenceState<{ watching: string | null }>()))
         for (const p of list.slice(0, 1)) if (p.watching) c[p.watching] = (c[p.watching] ?? 0) + 1;
       setCounts(c);
-    }).subscribe((s) => { if (s === "SUBSCRIBED") setChannel(ch); });
-    return () => { supabase.removeChannel(ch); };
+    }).subscribe((s) => {
+      if (s === "SUBSCRIBED") setChannel(ch);
+    });
+    return () => {
+      supabase.removeChannel(ch);
+    };
   }, []);
-  useEffect(() => { channel?.track({ watching }); }, [channel, watching]);
+  useEffect(() => {
+    channel?.track({ watching });
+  }, [channel, watching]);
   useEffect(() => {
     const viewerId = (window.__skyViewer ??= crypto.randomUUID());
-    const beat = () => fetch("/api/public/watch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ viewerId, pilotId: watching }), keepalive: true }).catch(() => {});
+    const beat = () =>
+      fetch("/api/public/watch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ viewerId, pilotId: watching }),
+        keepalive: true,
+      }).catch(() => {});
     beat();
     const t = watching ? setInterval(beat, 15000) : undefined;
     return () => clearInterval(t);
@@ -141,4 +204,36 @@ export function useWatchers(watching: string | null) {
   return counts;
 }
 
-declare global { interface Window { __skyViewer?: string } }
+export type AircraftPhoto = Database["public"]["Tables"]["aircraft_photos"]["Row"];
+export function useAircraftPhoto(pilotId: string | null) {
+  const [photo, setPhoto] = useState<AircraftPhoto | null>(null);
+  useEffect(() => {
+    setPhoto(null);
+    if (!pilotId) return;
+    let active = true;
+    supabase
+      .from("aircraft_photos")
+      .select("*")
+      .eq("user_id", pilotId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active) setPhoto(data);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pilotId]);
+  return {
+    photo,
+    url:
+      photo && pilotId
+        ? `/api/public/aircraft-photo/${pilotId}?v=${encodeURIComponent(photo.updated_at)}`
+        : null,
+  };
+}
+
+declare global {
+  interface Window {
+    __skyViewer?: string;
+  }
+}

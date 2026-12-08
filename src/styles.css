@@ -199,10 +199,10 @@ body { font-family: var(--font-sans); background: var(--background); color: var(
 .plane-icon { background: transparent; border: none; }
 .plane-label { font-family: var(--font-mono); font-size: 10px; font-weight: 700; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 @keyframes emergency-pulse { 0%,100% { filter: drop-shadow(0 0 2px var(--emergency)); transform: scale(1);} 50% { filter: drop-shadow(0 0 10px var(--emergency)); transform: scale(1.25);} }
-.plane-emergency svg { animation: emergency-pulse 0.9s ease-in-out infinite; }
+.plane-emergency .aircraft-glyph { animation: emergency-pulse 0.9s ease-in-out infinite; }
 @keyframes owner-glow { 0%,100% { filter: drop-shadow(0 0 3px var(--gold)); } 50% { filter: drop-shadow(0 0 9px var(--gold)); } }
-.plane-owner svg { animation: owner-glow 2s ease-in-out infinite; }
+.plane-owner .aircraft-glyph { animation: owner-glow 2s ease-in-out infinite; }
 .radar-tiles { filter: invert(1) hue-rotate(190deg) brightness(0.85) contrast(0.9) saturate(0.6); }
 @media (prefers-reduced-motion: reduce) {
-  .plane-emergency svg, .plane-owner svg { animation: none; }
+  .plane-emergency .aircraft-glyph, .plane-owner .aircraft-glyph { animation: none; }
 }

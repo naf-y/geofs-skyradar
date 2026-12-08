@@ -71,6 +71,13 @@
       "when": 1796640470056,
       "tag": "0009_tighten_acars_and_pilot_directory_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796714321578,
+      "tag": "0010_aircraft_photo_uploads",
+      "breakpoints": true
     }
   ]
 }

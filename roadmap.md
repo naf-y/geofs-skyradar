@@ -34,9 +34,12 @@
 - [x] Trail kept until STOP; recent flight history; account customization
 - [x] FR24-style aircraft symbol; GeoFS flight plan on radar
 - [x] Finish up and bug check
-- [ ] Center camera on 737; fix reversed attitude sync
+- [ ] Center and continuously sync the 3D camera on the 737; fix reversed attitude sync
 - [ ] Member tags: one name covers all that member's callsigns; member flight history
-- [ ] Pilot aircraft photos shown on flights
+- [ ] Let pilots upload an aircraft photo and show it on their selected flight
+- [ ] Map the requested 18 aircraft symbols to aircraft families, with larger IL-76 icons
+- [ ] Add a small upcoming-updates tab
+- [ ] Resolve code and browser warnings; verify the changed flows
 - [ ] Free flight-idea helper (no AI, no cost) with animation
 - [ ] Bug report box + owner list; owner account list with ban
 - [ ] Add-on URL → geofs-skyradar.lovable.app

@@ -16,6 +16,7 @@ import { Route as OwnerRouteImport } from './routes/owner'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ApiPublicReportRouteImport } from './routes/api/public/report'
 import { Route as ApiPublicWatchRouteImport } from './routes/api/public/watch'
+import { Route as ApiPublicAircraftPhotoPilotIdRouteImport } from './routes/api/public/aircraft-photo.$pilotId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,12 @@ const ApiPublicWatchRoute = ApiPublicWatchRouteImport.update({
   path: '/api/public/watch',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAircraftPhotoPilotIdRoute =
+  ApiPublicAircraftPhotoPilotIdRouteImport.update({
+    id: '/api/public/aircraft-photo/$pilotId',
+    path: '/api/public/aircraft-photo/$pilotId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +68,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/api/public/report': typeof ApiPublicReportRoute
   '/api/public/watch': typeof ApiPublicWatchRoute
+  '/api/public/aircraft-photo/$pilotId': typeof ApiPublicAircraftPhotoPilotIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +78,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/api/public/report': typeof ApiPublicReportRoute
   '/api/public/watch': typeof ApiPublicWatchRoute
+  '/api/public/aircraft-photo/$pilotId': typeof ApiPublicAircraftPhotoPilotIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +89,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/api/public/report': typeof ApiPublicReportRoute
   '/api/public/watch': typeof ApiPublicWatchRoute
+  '/api/public/aircraft-photo/$pilotId': typeof ApiPublicAircraftPhotoPilotIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +101,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/api/public/report'
     | '/api/public/watch'
+    | '/api/public/aircraft-photo/$pilotId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +111,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/api/public/report'
     | '/api/public/watch'
+    | '/api/public/aircraft-photo/$pilotId'
   id:
     | '__root__'
     | '/'
@@ -109,6 +121,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/api/public/report'
     | '/api/public/watch'
+    | '/api/public/aircraft-photo/$pilotId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,6 +132,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicReportRoute: typeof ApiPublicReportRoute
   ApiPublicWatchRoute: typeof ApiPublicWatchRoute
+  ApiPublicAircraftPhotoPilotIdRoute: typeof ApiPublicAircraftPhotoPilotIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -172,6 +186,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWatchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/aircraft-photo/$pilotId': {
+      id: '/api/public/aircraft-photo/$pilotId'
+      path: '/api/public/aircraft-photo/$pilotId'
+      fullPath: '/api/public/aircraft-photo/$pilotId'
+      preLoaderRoute: typeof ApiPublicAircraftPhotoPilotIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -183,6 +204,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicReportRoute: ApiPublicReportRoute,
   ApiPublicWatchRoute: ApiPublicWatchRoute,
+  ApiPublicAircraftPhotoPilotIdRoute: ApiPublicAircraftPhotoPilotIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
