@@ -1,6 +1,6 @@
 # Geofs Skyradar
 
-do you know the website radarthing and geofs?
+New radar for GeoFS!
 
 This project was built with [Lovable](https://lovable.dev).
 
