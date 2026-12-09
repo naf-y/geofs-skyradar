@@ -319,7 +319,7 @@ export default function RadarApp() {
         </div>
       </header>
 
-      <aside className="absolute left-3 top-14 z-[500] flex max-h-[calc(100vh-4.5rem)] w-[min(340px,calc(100vw-1.5rem))] flex-col gap-2">
+      <aside className="absolute left-3 top-14 z-[500] flex max-h-[calc(100vh-4.5rem)] w-[min(340px,calc(100vw-1.5rem))] flex-col gap-2 overflow-y-auto pb-3">
         <div className="relative">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <input
@@ -427,9 +427,10 @@ export default function RadarApp() {
                   {flight.callsign}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {flight.aircraft || "Unknown aircraft"}
+                  {flight.aircraft || "Unknown aircraft"}{flight.airline ? ` · ${flight.airline}` : ""}
                   {tags[flight.callsign]?.label && ` · ${tags[flight.callsign]?.label}`}
                 </div>
+                <div className="mt-1 font-mono text-xs text-muted-foreground">Pilot = {flight.callsign}</div>
                 {flight.geofs_id && (
                   <div className="mt-1 font-mono text-xs text-muted-foreground">
                     GeoFS ID {flight.geofs_id} · self-reported
@@ -455,7 +456,7 @@ export default function RadarApp() {
                   loading="lazy"
                 />
                 <figcaption className="px-2 py-1.5 text-xs text-muted-foreground">
-                  {selectedPhoto.photo.aircraft} · pilot photo
+                  {selectedPhoto.photo.aircraft} · {selectedPhoto.photo.sourceUrl ? <a href={selectedPhoto.photo.sourceUrl} target="_blank" rel="noreferrer" className="underline">{selectedPhoto.photo.credit} · {selectedPhoto.photo.license}</a> : "pilot photo"}
                 </figcaption>
               </figure>
             )}

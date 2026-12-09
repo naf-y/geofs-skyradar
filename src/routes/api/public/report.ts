@@ -49,7 +49,7 @@ export const Route = createFileRoute("/api/public/report")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
-        let b: Partial<Record<"token" | "callsign" | "lat" | "lon" | "squawk" | "leaving" | "aircraft" | "altitude" | "heading" | "pitch" | "roll" | "gearPosition" | "speed" | "departure" | "arrival" | "acars" | "acarsDelete" | "route", unknown>>;
+        let b: Partial<Record<"token" | "callsign" | "lat" | "lon" | "squawk" | "leaving" | "aircraft" | "airline" | "altitude" | "heading" | "pitch" | "roll" | "gearPosition" | "speed" | "departure" | "arrival" | "acars" | "acarsDelete" | "route", unknown>>;
         try {
           b = await request.json();
         } catch {
@@ -97,6 +97,7 @@ export const Route = createFileRoute("/api/public/report")({
           route: parseRoute(b.route),
           callsign,
           aircraft: str(b.aircraft, 60),
+          airline: str(b.airline, 24),
           lat,
           lon,
           altitude: num(b.altitude, -2000, 200000) ?? 0,

@@ -1,4 +1,12 @@
 # Roadmap
+- [ ] PRIORITY: restrict aircraft photo records and the pilot directory; preserve intentional public photo viewing and owner-only directory access
+- [ ] Finish the visible, altitude-synced 737 camera; stop disappearing trail sections and make small-screen flight cards scroll
+- [ ] Add aircraft-only pilot photo paste/upload without approvals and a reusable copyright-cleared airline photo library; no people or faces
+- [ ] Scale widebody symbols above narrowbodies; map A340 to KC-135 and C130/A400/Dash 7 to the turboprop symbol
+- [ ] Offer six-digit email codes; evaluate Apple, Discord and YouTube sign-in support
+- [ ] Add seven-day/all-time pilot pages with GeoFS name, flight totals, distance, hours and owner-controlled history deletion
+- [ ] Expire ACARS and flights after 20 minutes offline; show pilot GeoFS name and optional airline
+- [ ] OPTIONAL: destination runway lighting/airport model and nearby aircraft in 3D; UTC clock
 - [ ] Redesign logo to match UI without radar-circle imagery; update favicon
 - [ ] Diagnose email/password sign-in and verify signed-in add-on access
 - [ ] Convert supplied 737 model correctly and render over integrated world map

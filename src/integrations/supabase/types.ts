@@ -39,10 +39,49 @@ export type Database = {
         }
         Relationships: []
       }
+      aircraft_photo_library: {
+        Row: {
+          aircraft: string
+          airline: string
+          content_type: string
+          created_at: string
+          credit: string
+          id: string
+          license: string
+          source_url: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          aircraft: string
+          airline: string
+          content_type: string
+          created_at?: string
+          credit: string
+          id?: string
+          license: string
+          source_url: string
+          storage_path: string
+        }
+        Update: {
+          aircraft?: string
+          airline?: string
+          content_type?: string
+          created_at?: string
+          credit?: string
+          id?: string
+          license?: string
+          source_url?: string
+          storage_path?: string
+        }
+        Relationships: []
+      }
       aircraft_photos: {
         Row: {
           aircraft: string
           content_type: string
+          reviewed_at: string | null
+          status: string
           storage_path: string
           updated_at: string
           user_id: string
@@ -51,6 +90,8 @@ export type Database = {
         Insert: {
           aircraft: string
           content_type: string
+          reviewed_at?: string | null
+          status?: string
           storage_path: string
           updated_at?: string
           user_id: string
@@ -58,6 +99,8 @@ export type Database = {
         Update: {
           aircraft?: string
           content_type?: string
+          reviewed_at?: string | null
+          status?: string
           storage_path?: string
           updated_at?: string
           user_id?: string
@@ -176,6 +219,7 @@ export type Database = {
       flights: {
         Row: {
           aircraft: string | null
+          airline: string | null
           altitude: number
           arrival: string | null
           callsign: string
@@ -197,6 +241,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           aircraft?: string | null
+          airline?: string | null
           altitude?: number
           arrival?: string | null
           callsign: string
@@ -217,6 +262,7 @@ export type Database = {
         }
         Update: {
           aircraft?: string | null
+          airline?: string | null
           altitude?: number
           arrival?: string | null
           callsign?: string

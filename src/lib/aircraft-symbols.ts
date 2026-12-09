@@ -5,7 +5,7 @@ const rules: [RegExp, number][] = [
   [/\bA[- ]?380\b/, 2],
   [/\b747\b|\bAN[- ]?124\b/, 3],
   [/\b(?:B)?777\b/, 4],
-  [/\b(?:B)?720\b|\b(?:B)?707\b|\bKC[- ]?135\b|\bDC[- ]?8\b/, 5],
+  [/\b(?:B)?720\b|\b(?:B)?707\b|\bKC[- ]?135\b|\bDC[- ]?8\b|\bA[- ]?340\b/, 5],
   [/\b(?:B)?767\b|\bA[- ]?30[01]\b|\bA[- ]?310\b/, 6],
   [/\bMD[- ]?11\b|\bDC[- ]?10\b/, 7],
   [/\bBELUGA\b/, 8],
@@ -17,7 +17,7 @@ const rules: [RegExp, number][] = [
     12,
   ],
   [/\bA[- ]?3(?:18|19|20|21)/, 13],
-  [/\bDASH[- ]?8\b|\bDHC[- ]?8\b|\bQ400\b|\bATR[- ]?(?:42|72)\b/, 14],
+  [/\bDASH[- ]?[78]\b|\bDHC[- ]?[78]\b|\bQ400\b|\bATR[- ]?(?:42|72)\b|\bC[- ]?130\b|\bA[- ]?400\b/, 14],
   [
     /\bF[- ]?(?:14|15|16|18|22|35)\b|\bMIG[- ]?\d+\b|\bSU[- ]?(?:27|30|33|35|57)\b|\bRAFALE\b|\bEUROFIGHTER\b|\bTYPHOON\b|\bGRIPEN\b|\bMIRAGE\b|\bTORNADO\b|\bHARRIER\b|\bFIGHTER\b/,
     17,
@@ -37,5 +37,7 @@ const rules: [RegExp, number][] = [
 export function aircraftSymbol(aircraft: string | null | undefined): AircraftSymbol {
   const name = (aircraft ?? "").toUpperCase().replace(/[_/]+/g, " ");
   const match = rules.find(([pattern]) => pattern.test(name));
-  return { index: match?.[1] ?? 10, scale: /\bIL[- ]?76\b/.test(name) ? 1.5 : 1 };
+  const index = match?.[1] ?? 10;
+  const widebody = [1, 2, 3, 4, 5, 6, 7, 8, 17].includes(index);
+  return { index, scale: /\bIL[- ]?76\b/.test(name) ? 1.5 : widebody ? 1.5 : 1 };
 }

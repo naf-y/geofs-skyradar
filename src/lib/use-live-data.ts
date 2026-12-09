@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { STALE_MS, isLive } from "./flight-rules";
+import { useServerFn } from "@tanstack/react-start";
+import { getPilotDirectory } from "./pilot.functions";
 
 export type Flight = Database["public"]["Tables"]["flights"]["Row"];
 export type Tag = Database["public"]["Tables"]["callsign_tags"]["Row"];
@@ -13,14 +15,19 @@ export function useFlightTrail(pilotId: string | null) {
     setPositions([]);
     if (!pilotId) return;
     let active = true;
+    let loading = false;
     const load = async () => {
-      const { data } = await supabase
-        .from("flight_positions")
-        .select("*")
-        .eq("pilot_id", pilotId)
-        .order("recorded_at", { ascending: false })
-        .limit(6000);
-      if (active && data) setPositions(data.reverse());
+      if (loading) return;
+      loading = true;
+      const all: Position[] = [];
+      for (let from = 0; from < 20000; from += 1000) {
+        const { data, error } = await supabase.from("flight_positions").select("*").eq("pilot_id", pilotId).order("recorded_at", { ascending: true }).range(from, from + 999);
+        if (error) break;
+        all.push(...data);
+        if (data.length < 1000) break;
+      }
+      if (active && all.length) setPositions(all);
+      loading = false;
     };
     load();
     const interval = setInterval(load, 4000);
@@ -34,16 +41,10 @@ export function useFlightTrail(pilotId: string | null) {
 
 export function usePilotDirectory() {
   const [pilots, setPilots] = useState<Database["public"]["Tables"]["radar_pilots"]["Row"][]>([]);
+  const list = useServerFn(getPilotDirectory);
   useEffect(() => {
-    supabase
-      .from("radar_pilots")
-      .select("*")
-      .order("updated_at", { ascending: false })
-      .limit(1000)
-      .then(({ data }) => {
-        if (data) setPilots(data);
-      });
-  }, []);
+    list().then(setPilots).catch(() => setPilots([]));
+  }, [list]);
   return pilots;
 }
 
@@ -131,13 +132,19 @@ export function loadAirports() {
 export type Acars = Database["public"]["Tables"]["acars_messages"]["Row"];
 export function useAcars() {
   const [msgs, setMsgs] = useState<Acars[]>([]);
+  const [activity, setActivity] = useState<Record<string, string>>({});
+  const [, setTick] = useState(0);
   useEffect(() => {
-    supabase
-      .from("acars_messages")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(50)
-      .then(({ data }) => data && setMsgs(data));
+    const load = async () => {
+      const [messages, flights] = await Promise.all([
+        supabase.from("acars_messages").select("*").order("created_at", { ascending: false }).limit(50),
+        supabase.from("flights").select("pilot_id,updated_at").limit(1000),
+      ]);
+      if (messages.data) setMsgs(messages.data);
+      if (flights.data) setActivity(Object.fromEntries(flights.data.map((f) => [f.pilot_id, f.updated_at])));
+      setTick((n) => n + 1);
+    };
+    load();
     const channel = supabase
       .channel(`acars-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "acars_messages" }, (p) =>
@@ -147,22 +154,16 @@ export function useAcars() {
         setMsgs((prev) => prev.filter((m) => m.id !== (p.old as Acars).id)),
       )
       .subscribe();
-    const reload = setInterval(
-      () =>
-        supabase
-          .from("acars_messages")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(50)
-          .then(({ data }) => data && setMsgs(data)),
-      20000,
-    );
+    const reload = setInterval(load, 20000);
     return () => {
       clearInterval(reload);
       supabase.removeChannel(channel);
     };
   }, []);
-  return msgs;
+  return msgs.filter((message) => {
+    const lastSeen = activity[message.pilot_id];
+    return !!lastSeen && Date.now() - new Date(lastSeen).getTime() < 20 * 60_000;
+  });
 }
 
 /** Shares which flight this viewer is watching and returns watcher counts per pilot. */
@@ -206,30 +207,18 @@ export function useWatchers(watching: string | null) {
 
 export type AircraftPhoto = Database["public"]["Tables"]["aircraft_photos"]["Row"];
 export function useAircraftPhoto(pilotId: string | null) {
-  const [photo, setPhoto] = useState<AircraftPhoto | null>(null);
+  const [photo, setPhoto] = useState<{ aircraft: string; updatedAt: string; credit: string | null; license: string | null; sourceUrl: string | null } | null>(null);
   useEffect(() => {
     setPhoto(null);
     if (!pilotId) return;
     let active = true;
-    supabase
-      .from("aircraft_photos")
-      .select("*")
-      .eq("user_id", pilotId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (active) setPhoto(data);
-      });
-    return () => {
-      active = false;
-    };
+    fetch(`/api/public/aircraft-photo/${pilotId}?metadata=1`).then(async (response) => {
+      if (!response.ok) return null;
+      return await response.json() as { aircraft: string; updatedAt: string; credit: string | null; license: string | null; sourceUrl: string | null };
+    }).then((data) => { if (active) setPhoto(data); }).catch(() => {});
+    return () => { active = false; };
   }, [pilotId]);
-  return {
-    photo,
-    url:
-      photo && pilotId
-        ? `/api/public/aircraft-photo/${pilotId}?v=${encodeURIComponent(photo.updated_at)}`
-        : null,
-  };
+  return { photo, url: photo && pilotId ? `/api/public/aircraft-photo/${pilotId}?v=${encodeURIComponent(photo.updatedAt)}` : null };
 }
 
 declare global {

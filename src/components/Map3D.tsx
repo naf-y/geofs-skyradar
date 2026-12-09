@@ -79,6 +79,8 @@ export default function Map3D({
       (gltf) => {
         if (disposed) return;
         prepared = prepareAircraft(gltf.scene);
+        // The map supplies a custom projection, so Three's default frustum test can hide the model.
+        prepared.aircraft.traverse((node) => { node.frustumCulled = false; });
         attitude.add(prepared.aircraft);
         m.triggerRepaint();
       },
@@ -160,7 +162,9 @@ export default function Map3D({
           camera.projectionMatrix
             .fromArray(options.defaultProjectionData.mainMatrix)
             .multiply(matrix);
+          camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
           renderer.resetState();
+          renderer.clearDepth();
           renderer.render(scene, camera);
           if (!ready) {
             ready = true;

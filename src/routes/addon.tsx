@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { buildAddonScript } from "@/lib/addon-script";
-import { getPilotAccess } from "@/lib/pilot.functions";
+import { chooseLibraryPhoto, getAircraftPhotoLibrary, getPilotAccess } from "@/lib/pilot.functions";
 import { useAuth } from "@/lib/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,8 @@ const PHOTO_TYPES: Record<string, string> = {
 function AddonPage() {
   const { user, ready } = useAuth();
   const access = useServerFn(getPilotAccess);
+  const loadLibrary = useServerFn(getAircraftPhotoLibrary);
+  const choosePhoto = useServerFn(chooseLibraryPhoto);
   const [token, setToken] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -57,9 +59,11 @@ function AddonPage() {
   const [aircraftName, setAircraftName] = useState("");
   const [photoStatus, setPhotoStatus] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [library, setLibrary] = useState<{ id: string; aircraft: string; airline: string; credit: string; license: string; source_url: string; url: string | null }[]>([]);
 
   useEffect(() => {
     if (!user) return;
+    loadLibrary().then(setLibrary).catch(() => setError("Could not load the aircraft photo library."));
     access()
       .then((r) => setToken(r.token))
       .catch(() => setError("Could not load your add-on code."));
@@ -93,7 +97,7 @@ function AddonPage() {
           setAircraftName(data.aircraft);
         }
       });
-  }, [user, access]);
+  }, [user, access, loadLibrary]);
 
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,14 +148,25 @@ function AddonPage() {
       storage_path: storagePath,
       content_type: contentType,
       updated_at: new Date().toISOString(),
+      status: "approved",
+      reviewed_at: null,
     };
+    if (!photoFile && photo?.storage_path.startsWith("library:")) {
+      const photoId = photo.storage_path.split(":")[1] ?? "";
+      const selected = await choosePhoto({ data: { photoId } });
+      setPhoto({ ...selected, reviewed_at: null });
+      setAircraftName(selected.aircraft);
+      setPhotoStatus("Library photo selected.");
+      setUploading(false);
+      return;
+    }
     const { error: saveError } = await supabase.from("aircraft_photos").upsert(row);
     if (saveError) {
       if (photoFile) await supabase.storage.from("aircraft-photos").remove([storagePath]);
       setUploading(false);
       return setPhotoStatus("The photo could not be saved. Please try again.");
     }
-    if (photoFile && photo?.storage_path && photo.storage_path !== storagePath)
+    if (photoFile && photo?.storage_path.startsWith(`${user.id}/`) && photo.storage_path !== storagePath)
       await supabase.storage.from("aircraft-photos").remove([photo.storage_path]);
     setPhoto(row);
     setPhotoFile(null);
